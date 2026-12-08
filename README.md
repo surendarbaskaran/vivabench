@@ -1,36 +1,25 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# VivaBench — Modular AI Voice Simulator for High-Stakes Oral Exams
 
-## Getting Started
+VivaBench is a multi-exam AI voice simulation platform built to launch fast in **low-competition, high-urgency oral exam niches** and scale by plugging in new Exam Packs.
 
-First, run the development server:
+## Launch Exam Packs Included
+1. **Goethe-Zertifikat B1 *Sprechen*** (`de-DE` · 100-pt official rubric · 3 phases)
+2. **PLAB 2 / UKMLA Clinical OSCE** (`en-GB` · GMC 3-domain rubric · timed NHS consultations)
+3. **German *Fachsprachprüfung (FSP)* Medicine** (`de-DE` · Ärztekammer rubric · Anamnese + Oberarzt handover)
+4. **German *IHK Fachgespräch* (Ausbildung)** (`de-DE` · IHK 100-pt rubric · project defense + committee Q&A)
+5. **Spain *Oposiciones — Exposición Oral*** (`es-ES` · LOMLOE tribunal 10-pt rubric · defense + debate)
 
+## Quick Start
 ```bash
+cp .env.example .env.local
+# Add GEMINI_API_KEY in .env.local (optional — works in Demo AI Mode without a key)
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Adding a New Exam Pack
+Add a new typed `ExamPack` object in `src/lib/exams/packs.ts`. It automatically generates:
+- A card in the homepage exam catalog
+- A programmatic SEO landing page at `/exams/[slug]`
+- A live voice/text simulator room at `/simulate/[slug]`
+- Official rubric grading via `/api/exam/evaluate`
