@@ -23,29 +23,31 @@ Instead of building a single-exam app, VivaBench is architected as a **Config-Dr
 
 ## 2. Exam Tracks & Expansion Roadmap
 
-### Wave 1 — MVP Launch Tracks (Included in Codebase)
+### Wave 1 — MVP Launch Tracks (8 Tracks Included in Codebase)
 Selected for **high annual candidate volume + zero-to-low AI competition + strong willingness to pay**:
 
-| Track | Exam | Language / Locale | Est. Annual Users | Official Rubric | AI Competition | Target Pricing |
+| Track | Exam / Defense | Language / Locale | Est. Annual Users | Official Rubric | Document Upload | Target Pricing |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Language** | **Goethe-Zertifikat B1/B2 *Sprechen* & telc** | German (`de-DE`) | ~1.5M+ / yr | 0–100 pts (5 criteria, 60% pass) | Low | €29 Pass / €19 mo |
-| **Healthcare** | **PLAB 2 / UKMLA Clinical OSCE** | English UK (`en-GB`) | ~20K+ / yr | 0–12 pts (GMC 3 domains) | Low | €49 Pass / €19 mo |
-| **Healthcare** | **German *Fachsprachprüfung (FSP)* Medicine** | German C1 (`de-DE`) | ~15K+ / yr | 0–100 pts (*Ärztekammer* 4 domains) | Very Low | €49 Pass / €19 mo |
-| **Vocational** | **German *IHK Fachgespräch* (Ausbildung)** | German (`de-DE`) | ~350K–400K / yr | 0–100 pts (IHK 4 domains) | Almost Zero | €29 Pass / €19 mo |
-| **Civil Service** | **Spain *Oposiciones — Exposición Oral*** | Spanish (`es-ES`) | ~300K+ / yr | 0–10 pts (LOMLOE Tribunal) | Almost Zero | €39 Pass / €19 mo |
+| **Academic Viva** | **PhD & Master’s Thesis Defense (*Viva Voce*)** | English (`en-GB`) | ~2M+ / yr | 0–100 pts (3-Professor Committee) | **Yes (Thesis PDF)** | €39 Pass / €19 mo |
+| **Academic Viva** | **Research Paper & Grant Oral Defense** | English (`en-US`) | ~1.5M+ / yr | 0–100 pts (Area Chair + Reviewer #2) | **Yes (Paper PDF)** | €39 Pass / €19 mo |
+| **Interviews** | **Custom Role & Technical Interview** | English (`en-US`) | 10M+ / yr | 0–100 pts (Hiring Mgr + Bar Raiser) | **Yes (CV + JD PDF)** | €29 Pass / €19 mo |
+| **Language** | **Goethe-Zertifikat B1/B2 *Sprechen* & telc** | German (`de-DE`) | ~1.5M+ / yr | 0–100 pts (5 criteria, 60% pass) | Optional | €29 Pass / €19 mo |
+| **Healthcare** | **PLAB 2 / UKMLA Clinical OSCE** | English UK (`en-GB`) | ~20K+ / yr | 0–12 pts (GMC 3 domains) | — | €49 Pass / €19 mo |
+| **Healthcare** | **German *Fachsprachprüfung (FSP)* Medicine** | German C1 (`de-DE`) | ~15K+ / yr | 0–100 pts (*Ärztekammer* 4 domains) | — | €49 Pass / €19 mo |
+| **Vocational** | **German *IHK Fachgespräch* (Ausbildung)** | German (`de-DE`) | ~350K–400K / yr | 0–100 pts (IHK 4 domains) | **Yes (Project PDF)** | €29 Pass / €19 mo |
+| **Civil Service** | **Spain *Oposiciones — Exposición Oral*** | Spanish (`es-ES`) | ~300K+ / yr | 0–10 pts (LOMLOE Tribunal) | **Yes (Unit PDF)** | €39 Pass / €19 mo |
 
 ### Wave 2 — Planned Expansion Packs (Config-Only Additions)
 - **UK Trinity GESE Grade 5 / SELT** (`en-GB`, ~150K–200K/yr — 10-min speaking-only UK visa/citizenship test, almost zero competition)
 - **Korea OPIc & TOEIC Speaking** (`en-US` voice + Korean UI, ~1M+ sittings/yr — mandatory for Samsung/Hyundai/LG hiring)
 - **French DELF/DALF & TCF/TEF Canada** (`fr-FR`, ~600K+/yr — Canada Express Entry & French universities)
 - **Aviation Oral Exams** (FAA Checkride Oral & ICAO Level 4 Aviation English — very high WTP €49–€149)
-- **High-Stakes Job Interviews** (Nursing, Cabin Crew, Consulting Case, India Bank PO / SSB Defence)
 
 ---
 
 ## 3. System Architecture
 
-### 3.1 High-Level Platform Architecture
+### 3.1 High-Level Platform Architecture (Zero-Cost Client Voice + Text LLM)
 
 ```mermaid
 flowchart TB
@@ -53,22 +55,23 @@ flowchart TB
 
     subgraph NextApp["Next.js App Router (Vercel / Node.js)"]
         SEO["Programmatic SEO & Landing Pages\n/, /exams/[slug], /pricing"]
-        SimUI["Interactive Voice Exam Room\n/simulate/[slug]\n(Mic STT, TTS Audio, Strict Timer, Cue Cards)"]
-        DashUI["Candidate Dashboard\n/dashboard\n(Attempt History, Score Trend, Credits)"]
+        SimUI["Interactive Voice Exam Room (/simulate/[slug])\n• Audio-Synced Human Examiner Avatar & 3-Panelist Strip\n• PDF / Thesis / CV Uploader\n• Strict Phase Timer & Cue Cards"]
+        DashUI["Candidate Dashboard (/dashboard)\nAttempt History, Score Trend, Credits"]
 
         subgraph API["Server API Routes"]
-            TurnAPI["POST /api/exam/turn\n(In-Character Examiner Turn)"]
-            EvalAPI["POST /api/exam/evaluate\n(Official Rubric Grading)"]
+            ExtractAPI["POST /api/exam/extract-doc\n(unpdf Serverless PDF/TXT Parser)"]
+            TurnAPI["POST /api/exam/turn\n(Panelist-Aware, Document-Grounded Turn)"]
+            EvalAPI["POST /api/exam/evaluate\n(Official Rubric JSON Grader)"]
             WebhookAPI["POST /api/billing/webhook\n(Phase 2: LemonSqueezy / Paddle / Stripe)"]
         end
 
-        Registry["Modular Exam Pack Registry\nsrc/lib/exams/packs.ts\n(Phases, Timers, Personas, Scenarios, Rubrics)"]
+        Registry["Modular Exam Pack Registry\nsrc/lib/exams/packs.ts\n(8 Tracks, Panelists, Phases, Rubrics)"]
     end
 
-    subgraph External["External Services"]
-        Gemini["Google Gemini API\n(gemini-2.5-flash)\nStructured JSON Examiner & Grader"]
-        VoiceSvc["Voice Layer\nMVP: Browser Web Speech STT/TTS\nPhase 2: Deepgram/Whisper + Neural TTS"]
-        Supabase["Phase 2: Supabase\n(Auth, Postgres DB, Audio Storage)"]
+    subgraph External["External & Browser Services"]
+        Gemini["Google Gemini Text API\n(gemini-2.5-flash)\n~$0.005–$0.02 / Full 15-Min Viva"]
+        VoiceSvc["Zero-Server-Cost Client Voice\nsrc/lib/voice/tts.ts\nBrowser Neural TTS + Web Speech STT\n(Upgrade Path: Kokoro-82M WASM)"]
+        Supabase["Phase 2: Supabase\n(Auth, Postgres DB)"]
         Billing["Phase 2: Merchant of Record\n(LemonSqueezy / Paddle / Stripe)"]
     end
 
@@ -77,6 +80,7 @@ flowchart TB
     User --> DashUI
 
     SimUI <--> VoiceSvc
+    SimUI --> ExtractAPI
     SimUI --> TurnAPI
     SimUI --> EvalAPI
 
@@ -95,30 +99,36 @@ flowchart TB
 ```mermaid
 sequenceDiagram
     actor Candidate
-    participant ExamRoom as ExamRoom UI (/simulate/[slug])
-    participant Speech as Browser STT/TTS (de-DE / en-GB / es-ES)
+    participant ExamRoom as ExamRoom + ExaminerAvatar
+    participant Extract as POST /api/exam/extract-doc
+    participant Voice as Client TTS/STT (src/lib/voice/tts.ts)
     participant TurnAPI as POST /api/exam/turn
     participant EvalAPI as POST /api/exam/evaluate
-    participant Gemini as Gemini API (gemini-2.5-flash)
+    participant Gemini as Gemini Text API (gemini-2.5-flash)
 
-    Candidate->>ExamRoom: Select Scenario & Mode (2-Min Diagnostic or Full Mock)
-    ExamRoom->>Speech: Speak Opening Examiner Prompt
+    opt Document-Grounded Viva / Interview
+        Candidate->>Extract: Upload Thesis / Paper / Resume PDF
+        Extract-->>ExamRoom: Extracted Context Text (up to 12k chars)
+    end
+
+    Candidate->>ExamRoom: Begin Oral Defense
+    ExamRoom->>Voice: Speak Opening Prompt + Drive Avatar Cadence
     ExamRoom->>ExamRoom: Start Strict Phase Countdown Timer
 
     loop Each Exam Turn
-        Candidate->>Speech: Speak into Mic (or Type fallback)
-        Speech-->>ExamRoom: Live Transcript Text
-        ExamRoom->>TurnAPI: Send examSlug, scenarioId, phaseId, transcript, message
-        TurnAPI->>Gemini: System Prompt (Persona + Secret Notes + Phase Goal)
-        Gemini-->>TurnAPI: JSON { reply, shouldAdvancePhase }
-        TurnAPI-->>ExamRoom: Examiner Reply + Phase Advance Flag
-        ExamRoom->>Speech: Play Examiner Voice Audio
+        Candidate->>Voice: Speak into Mic (or Type fallback)
+        Voice-->>ExamRoom: Live Transcript Text
+        ExamRoom->>TurnAPI: examSlug, phaseId, transcript, documentContext
+        TurnAPI->>Gemini: Active Panelist Persona + Document Context + Phase Goal
+        Gemini-->>TurnAPI: JSON { reply, shouldAdvancePhase, panelistId }
+        TurnAPI-->>ExamRoom: Switch Active Panelist Avatar + Reply
+        ExamRoom->>Voice: Play Voice Audio + Animate Avatar Cadence
     end
 
-    Candidate->>ExamRoom: Click "Finish & Grade Exam" (or Timer Ends)
-    ExamRoom->>EvalAPI: Send Full Transcript + Exam Pack
-    EvalAPI->>Gemini: Official Rubric Criteria + Strict JSON Schema
-    Gemini-->>EvalAPI: Scores, Verdict, Phrase Upgrades, A+ Model Answer, Next Drill
+    Candidate->>ExamRoom: Click "Finish & Grade Exam"
+    ExamRoom->>EvalAPI: Full Transcript + Document Context + Official Rubric
+    EvalAPI->>Gemini: Structured JSON Rubric Grading
+    Gemini-->>EvalAPI: Scores, Verdict, Phrase Upgrades, A+ Model Answer
     EvalAPI-->>ExamRoom: Render Official Rubric Report Card & Save Attempt
 ```
 

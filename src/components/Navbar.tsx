@@ -40,7 +40,7 @@ export default function Navbar() {
             My Scores
           </Link>
           <Link
-            href="/simulate/goethe-b1-sprechen?mode=diagnostic"
+            href="/simulate/phd-thesis-viva?mode=diagnostic"
             className="btn btn-primary btn-sm"
             id="nav-free-demo-btn"
           >

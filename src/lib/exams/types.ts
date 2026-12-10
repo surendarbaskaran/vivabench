@@ -1,6 +1,23 @@
-export type ExamCategory = 'language' | 'healthcare' | 'career-civil';
+export type ExamCategory =
+  | 'academic-research'
+  | 'language'
+  | 'healthcare'
+  | 'career-civil'
+  | 'interviews';
 
 export type CompetitionTier = 'Very Low' | 'Low' | 'Low–Medium';
+
+export interface ExaminerPanelist {
+  id: string;
+  name: string;
+  role: string;
+  focus: string;
+  avatarUrl?: string;
+  initials: string;
+  toneColor: string;
+  voicePitch?: number;
+  voiceRate?: number;
+}
 
 export interface ExamPhase {
   id: string;
@@ -40,7 +57,7 @@ export interface ExamPack {
   categoryLabel: string;
   region: string;
   examLanguage: string;
-  speechLocale: 'de-DE' | 'en-GB' | 'es-ES';
+  speechLocale: 'de-DE' | 'en-GB' | 'en-US' | 'es-ES';
   annualCandidates: string;
   competitionTier: CompetitionTier;
   officialBody: string;
@@ -50,6 +67,10 @@ export interface ExamPack {
   passPassPriceEur: number;
   examinerRole: string;
   examinerPersonaPrompt: string;
+  panelists: ExaminerPanelist[];
+  supportsDocumentUpload?: boolean;
+  documentPromptLabel?: string;
+  documentPromptPlaceholder?: string;
   seoTitle: string;
   seoDescription: string;
   keywords: string[];
@@ -61,6 +82,8 @@ export interface ExamPack {
 export interface TranscriptTurn {
   id: string;
   role: 'examiner' | 'candidate';
+  speakerName?: string;
+  panelistId?: string;
   text: string;
   phaseId: string;
   timestamp: string;

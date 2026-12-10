@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   ClipboardCheck,
+  FileUp,
   Mic,
   MicOff,
   RotateCcw,
@@ -21,6 +22,8 @@ import {
   TranscriptTurn,
 } from '@/lib/exams/types';
 import { consumeCredit, getUserPlan, saveAttempt } from '@/lib/storage';
+import { speakWithBrowserTTS, stopSpeaking } from '@/lib/voice/tts';
+import ExaminerAvatar from '@/components/ExaminerAvatar';
 
 interface ExamRoomProps {
   exam: ExamPack;
@@ -79,6 +82,17 @@ export default function ExamRoom({
   const [phaseIndex, setPhaseIndex] = useState(0);
   const [transcript, setTranscript] = useState<TranscriptTurn[]>([]);
   const [draft, setDraft] = useState('');
+  const [documentContext, setDocumentContext] = useState('');
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const [activePanelistId, setActivePanelistId] = useState<string>(
+    exam.panelists[0]?.id || 'default'
+  );
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [speakingLevel, setSpeakingLevel] = useState(0);
+
   const [isSending, setIsSending] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(false);
@@ -109,28 +123,36 @@ export default function ExamRoom({
       };
       setSpeechSupported(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
     }
+
+    return () => {
+      stopSpeaking();
+    };
   }, []);
 
   useEffect(() => {
     transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [transcript, isSending]);
 
-  const speakText = useCallback(
-    (text: string) => {
-      if (!voiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) {
-        return;
-      }
-      try {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = exam.speechLocale;
-        utterance.rate = 0.98;
-        window.speechSynthesis.speak(utterance);
-      } catch {
-        // ignore speech synthesis issues
-      }
+  const speakTurn = useCallback(
+    (text: string, panelistId?: string) => {
+      if (!voiceEnabled) return;
+      const panelist =
+        exam.panelists.find((p) => p.id === panelistId) || exam.panelists[0];
+
+      speakWithBrowserTTS({
+        text,
+        locale: exam.speechLocale,
+        pitch: panelist?.voicePitch ?? 1.0,
+        rate: panelist?.voiceRate ?? 0.97,
+        onStart: () => setIsSpeaking(true),
+        onCadence: (lvl) => setSpeakingLevel(lvl),
+        onEnd: () => {
+          setIsSpeaking(false);
+          setSpeakingLevel(0);
+        },
+      });
     },
-    [exam.speechLocale, voiceEnabled]
+    [exam.panelists, exam.speechLocale, voiceEnabled]
   );
 
   // Countdown timer
@@ -145,20 +167,61 @@ export default function ExamRoom({
     return () => window.clearInterval(timer);
   }, [status, secondsLeft]);
 
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    setUploadStatus('Extracting text from document...');
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/exam/extract-doc', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = (await res.json()) as {
+        fileName?: string;
+        charCount?: number;
+        text?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !data.text) {
+        setUploadStatus(data.error || 'Could not extract text. Please paste it below.');
+      } else {
+        setDocumentContext(data.text);
+        setUploadedFileName(data.fileName || file.name);
+        setUploadStatus(
+          `Loaded ${data.fileName} (${Math.round((data.charCount || 0) / 100) / 10}k chars) — panel will grill you on this document.`
+        );
+      }
+    } catch {
+      setUploadStatus('Upload failed. You can paste your text directly below.');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   const startSession = () => {
     const startDuration =
       mode === 'diagnostic'
         ? 120
         : exam.phases.reduce((sum, p) => sum + p.durationSeconds, 0);
 
+    const firstPanelist = exam.panelists[0];
     setSecondsLeft(startDuration);
     setPhaseIndex(0);
     setEvaluation(null);
     setDraft('');
+    setActivePanelistId(firstPanelist?.id || 'default');
 
     const openingTurn: TranscriptTurn = {
       id: `turn-${Date.now()}`,
       role: 'examiner',
+      speakerName: firstPanelist?.name || exam.examinerRole,
+      panelistId: firstPanelist?.id,
       text: scenario.openingLine,
       phaseId: exam.phases[0].id,
       timestamp: new Date().toISOString(),
@@ -166,7 +229,7 @@ export default function ExamRoom({
 
     setTranscript([openingTurn]);
     setStatus('running');
-    speakText(scenario.openingLine);
+    speakTurn(scenario.openingLine, firstPanelist?.id);
   };
 
   const toggleRecording = () => {
@@ -177,6 +240,9 @@ export default function ExamRoom({
       setIsRecording(false);
       return;
     }
+
+    stopSpeaking();
+    setIsSpeaking(false);
 
     const w = window as unknown as {
       SpeechRecognition?: SpeechRecognitionCtor;
@@ -198,13 +264,8 @@ export default function ExamRoom({
       setDraft(combined.trim());
     };
 
-    recognition.onerror = () => {
-      setIsRecording(false);
-    };
-
-    recognition.onend = () => {
-      setIsRecording(false);
-    };
+    recognition.onerror = () => setIsRecording(false);
+    recognition.onend = () => setIsRecording(false);
 
     recognitionRef.current = recognition;
     setIsRecording(true);
@@ -244,12 +305,15 @@ export default function ExamRoom({
           phaseId: currentPhase.id,
           transcript: nextTranscript,
           candidateMessage: message,
+          documentContext: documentContext.trim() || undefined,
         }),
       });
 
       const data = (await res.json()) as {
         reply?: string;
         shouldAdvancePhase?: boolean;
+        panelistId?: string;
+        speakerName?: string;
         aiMode?: 'gemini' | 'demo';
       };
 
@@ -257,6 +321,7 @@ export default function ExamRoom({
         data.reply || 'Thank you. Please continue with the next point.';
 
       if (data.aiMode) setAiMode(data.aiMode);
+      if (data.panelistId) setActivePanelistId(data.panelistId);
 
       let nextPhaseIdx = phaseIndex;
       if (data.shouldAdvancePhase && phaseIndex < exam.phases.length - 1) {
@@ -267,13 +332,15 @@ export default function ExamRoom({
       const examinerTurn: TranscriptTurn = {
         id: `turn-e-${Date.now()}`,
         role: 'examiner',
+        speakerName: data.speakerName || exam.examinerRole,
+        panelistId: data.panelistId,
         text: replyText,
         phaseId: exam.phases[nextPhaseIdx].id,
         timestamp: new Date().toISOString(),
       };
 
       setTranscript((prev) => [...prev, examinerTurn]);
-      speakText(replyText);
+      speakTurn(replyText, data.panelistId);
     } catch {
       // graceful fallback
     } finally {
@@ -286,9 +353,8 @@ export default function ExamRoom({
       recognitionRef.current.stop();
       setIsRecording(false);
     }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopSpeaking();
+    setIsSpeaking(false);
 
     setStatus('grading');
 
@@ -300,6 +366,7 @@ export default function ExamRoom({
           examSlug: exam.slug,
           scenarioId: scenario.id,
           transcript,
+          documentContext: documentContext.trim() || undefined,
         }),
       });
 
@@ -312,7 +379,9 @@ export default function ExamRoom({
         id: `att-${Date.now()}`,
         examSlug: exam.slug,
         examTitle: exam.title,
-        scenarioTitle: scenario.title,
+        scenarioTitle: uploadedFileName
+          ? `${scenario.title} (${uploadedFileName})`
+          : scenario.title,
         mode,
         completedAt: new Date().toISOString(),
         durationSeconds: elapsed,
@@ -346,11 +415,11 @@ export default function ExamRoom({
             <ArrowLeft size={15} /> Syllabus
           </Link>
           <div>
-            <h1 className="font-serif" style={{ fontSize: '1.3rem', lineHeight: 1.2 }}>
+            <h1 className="font-display" style={{ fontSize: '1.28rem', fontWeight: 700, lineHeight: 1.2 }}>
               {exam.title}
             </h1>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              {exam.examinerRole} · Locale: {exam.speechLocale}
+            <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+              {exam.examinerRole} · Browser Neural Voice ({exam.speechLocale})
             </div>
           </div>
         </div>
@@ -365,7 +434,13 @@ export default function ExamRoom({
             type="button"
             className="btn btn-secondary btn-sm"
             id="sim-toggle-voice"
-            onClick={() => setVoiceEnabled((v) => !v)}
+            onClick={() => {
+              if (voiceEnabled) {
+                stopSpeaking();
+                setIsSpeaking(false);
+              }
+              setVoiceEnabled((v) => !v);
+            }}
           >
             {voiceEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
             {voiceEnabled ? 'Voice On' : 'Muted'}
@@ -379,17 +454,17 @@ export default function ExamRoom({
         </div>
       </div>
 
-      {/* READY STATE: Pre-Exam Briefing */}
+      {/* READY STATE: Pre-Exam Briefing + Optional PDF/Document Upload */}
       {status === 'ready' && (
-        <div className="card-elevated" style={{ padding: 32, maxWidth: 820, margin: '0 auto' }}>
+        <div className="card-elevated" style={{ padding: 32, maxWidth: 860, margin: '0 auto' }}>
           <p className="eyebrow">Pre-Examination Briefing</p>
           <h2 className="section-title" style={{ marginBottom: 10 }}>
-            Configure your oral mock session
+            Configure your oral defense session
           </h2>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: 24 }}>
-            Your AI examiner will speak and respond strictly in{' '}
-            <strong>{exam.examLanguage}</strong>. At the end, you’ll receive an official{' '}
-            <strong>0–{exam.maxTotalPoints} point</strong> rubric breakdown.
+          <p style={{ color: 'var(--text-secondary)', marginBottom: 22 }}>
+            Your examiner panel speaks in <strong>{exam.examLanguage}</strong> using zero-cost
+            in-browser voice synthesis, powered by Gemini text reasoning &amp; official{' '}
+            <strong>0–{exam.maxTotalPoints}</strong> rubric grading.
           </p>
 
           <div
@@ -397,13 +472,13 @@ export default function ExamRoom({
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
               gap: 16,
-              marginBottom: 24,
+              marginBottom: 22,
             }}
           >
             <div>
               <label
                 htmlFor="sim-scenario-select"
-                style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: 6 }}
+                style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, marginBottom: 6 }}
               >
                 Select Scenario
               </label>
@@ -417,7 +492,7 @@ export default function ExamRoom({
                   borderRadius: 'var(--radius-sm)',
                   border: '1px solid var(--border-strong)',
                   background: '#fff',
-                  fontSize: '0.9rem',
+                  fontSize: '0.92rem',
                 }}
               >
                 {exam.scenarios.map((s) => (
@@ -431,7 +506,7 @@ export default function ExamRoom({
             <div>
               <label
                 htmlFor="sim-mode-select"
-                style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: 6 }}
+                style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, marginBottom: 6 }}
               >
                 Session Mode
               </label>
@@ -445,16 +520,65 @@ export default function ExamRoom({
                   borderRadius: 'var(--radius-sm)',
                   border: '1px solid var(--border-strong)',
                   background: '#fff',
-                  fontSize: '0.9rem',
+                  fontSize: '0.92rem',
                 }}
               >
                 <option value="diagnostic">Free 2-Min Diagnostic (Fast Check)</option>
                 <option value="full">
-                  Full Timed Mock ({exam.totalDurationMinutes} min · {exam.phases.length} phases)
+                  Full Timed Mock ({exam.totalDurationMinutes} min · {exam.phases.length} stages)
                 </option>
               </select>
             </div>
           </div>
+
+          {/* Document / Thesis / Resume Upload Section */}
+          {exam.supportsDocumentUpload && (
+            <div className="doc-upload-box">
+              <div className="doc-upload-header">
+                <div>
+                  <strong style={{ fontSize: '0.94rem', display: 'block' }}>
+                    {exam.documentPromptLabel || 'Upload Document (PDF / TXT / MD)'}
+                  </strong>
+                  <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                    The AI panel reads your uploaded document and tailors every viva question to it.
+                  </span>
+                </div>
+                <label
+                  htmlFor="sim-doc-file-input"
+                  className="btn btn-secondary btn-sm"
+                  style={{ cursor: 'pointer' }}
+                >
+                  <FileUp size={15} />
+                  {isUploading ? 'Reading PDF...' : uploadedFileName ? 'Replace File' : 'Upload PDF / TXT'}
+                </label>
+                <input
+                  id="sim-doc-file-input"
+                  type="file"
+                  accept=".pdf,.txt,.md"
+                  onChange={(e) => void handleFileUpload(e)}
+                  style={{ display: 'none' }}
+                />
+              </div>
+
+              {uploadStatus && (
+                <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--accent)' }}>
+                  {uploadStatus}
+                </div>
+              )}
+
+              <textarea
+                id="sim-doc-context-input"
+                className="sim-textarea"
+                style={{ minHeight: 84 }}
+                placeholder={
+                  exam.documentPromptPlaceholder ||
+                  'Or paste your thesis abstract, research paper, or job description + CV here...'
+                }
+                value={documentContext}
+                onChange={(e) => setDocumentContext(e.target.value)}
+              />
+            </div>
+          )}
 
           <div
             className="card"
@@ -463,7 +587,7 @@ export default function ExamRoom({
             <strong style={{ display: 'block', marginBottom: 6 }}>
               Candidate Brief — {scenario.title}
             </strong>
-            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: 12 }}>
+            <p style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', marginBottom: 12 }}>
               {scenario.candidateBrief}
             </p>
             <ul className="cue-list">
@@ -482,8 +606,11 @@ export default function ExamRoom({
               flexWrap: 'wrap',
             }}
           >
-            <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-              Plan: <strong>{planType === 'pro-monthly' ? 'Pro Unlimited' : `${creditsLeft} credits left`}</strong>
+            <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+              Plan:{' '}
+              <strong>
+                {planType === 'pro-monthly' ? 'Pro Unlimited' : `${creditsLeft} credits left`}
+              </strong>
               {!speechSupported && ' · Browser mic unavailable (text mode enabled)'}
             </div>
             <button
@@ -492,23 +619,23 @@ export default function ExamRoom({
               id="sim-begin-exam-btn"
               onClick={startSession}
             >
-              <Mic size={17} /> Begin Oral Exam
+              <Mic size={17} /> Begin Oral Defense
             </button>
           </div>
         </div>
       )}
 
-      {/* RUNNING STATE: Live Exam Room */}
+      {/* RUNNING STATE: Live Exam Room with Audio-Synced Human Examiner Avatar */}
       {(status === 'running' || status === 'grading') && (
         <div className="sim-layout">
           {/* Left Cue Card & Phase Stepper */}
           <aside className="card sim-sidebar">
             <div>
-              <span className="stat-label">Current Phase</span>
-              <strong style={{ display: 'block', marginTop: 4, fontSize: '0.98rem' }}>
+              <span className="stat-label">Current Stage</span>
+              <strong style={{ display: 'block', marginTop: 4, fontSize: '1rem' }}>
                 {currentPhase.nativeTitle}
               </strong>
-              <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginTop: 6 }}>
+              <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginTop: 6 }}>
                 {currentPhase.instructions}
               </p>
             </div>
@@ -519,13 +646,29 @@ export default function ExamRoom({
                   key={p.id}
                   type="button"
                   className={`filter-tab ${idx === phaseIndex ? 'active' : ''}`}
-                  style={{ padding: '5px 10px', fontSize: '0.76rem' }}
+                  style={{ padding: '5px 10px', fontSize: '0.78rem' }}
                   onClick={() => setPhaseIndex(idx)}
                 >
                   Part {p.order}
                 </button>
               ))}
             </div>
+
+            {documentContext.trim() && (
+              <div
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--accent-soft)',
+                  border: '1px solid var(--accent-border)',
+                  fontSize: '0.8rem',
+                  color: 'var(--accent)',
+                  fontWeight: 600,
+                }}
+              >
+                Document Grounded: {uploadedFileName || 'Custom Pasted Text'}
+              </div>
+            )}
 
             <div style={{ paddingTop: 14, borderTop: '1px solid var(--border)' }}>
               <span className="stat-label" style={{ marginBottom: 8 }}>
@@ -553,8 +696,17 @@ export default function ExamRoom({
             </div>
           </aside>
 
-          {/* Right Live Voice & Transcript Stage */}
+          {/* Right Live Avatar + Voice & Transcript Stage */}
           <section className="card sim-stage" aria-label="Examination dialogue">
+            <ExaminerAvatar
+              panelists={exam.panelists}
+              activePanelistId={activePanelistId}
+              isSpeaking={isSpeaking}
+              isListening={isRecording}
+              isThinking={isSending}
+              speakingLevel={speakingLevel}
+            />
+
             <div className="transcript-box">
               {transcript.map((turn) => (
                 <div
@@ -564,11 +716,15 @@ export default function ExamRoom({
                   }`}
                 >
                   <div className="turn-meta">
-                    <span>{turn.role === 'examiner' ? exam.examinerRole : 'You (Candidate)'}</span>
+                    <span>
+                      {turn.role === 'examiner'
+                        ? turn.speakerName || exam.examinerRole
+                        : 'You (Candidate)'}
+                    </span>
                     {turn.role === 'examiner' && (
                       <button
                         type="button"
-                        onClick={() => speakText(turn.text)}
+                        onClick={() => speakTurn(turn.text, turn.panelistId)}
                         style={{
                           background: 'none',
                           border: 'none',
@@ -577,9 +733,9 @@ export default function ExamRoom({
                           display: 'inline-flex',
                           alignItems: 'center',
                         }}
-                        title="Replay examiner audio"
+                        title="Replay examiner voice"
                       >
-                        <Volume2 size={13} />
+                        <Volume2 size={14} />
                       </button>
                     )}
                   </div>
@@ -588,9 +744,9 @@ export default function ExamRoom({
               ))}
 
               {isSending && (
-                <div className="turn-item turn-examiner" style={{ opacity: 0.7 }}>
-                  <div className="turn-meta">{exam.examinerRole}</div>
-                  <div>Listening &amp; preparing follow-up...</div>
+                <div className="turn-item turn-examiner" style={{ opacity: 0.72 }}>
+                  <div className="turn-meta">Examination Panel</div>
+                  <div>Analyzing your answer &amp; preparing follow-up question...</div>
                 </div>
               )}
               <div ref={transcriptEndRef} />
@@ -642,9 +798,9 @@ export default function ExamRoom({
                   <Send size={16} /> Send
                 </button>
               </div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                Tip: Complete 2–3 spoken turns, then click <strong>Finish &amp; Grade Exam</strong>{' '}
-                for your official 0–{exam.maxTotalPoints} rubric score report.
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                Zero-server-cost browser voice active · Complete 2–3 spoken turns, then click{' '}
+                <strong>Finish &amp; Grade Exam</strong> for your official rubric score card.
               </div>
             </div>
           </section>
@@ -653,7 +809,15 @@ export default function ExamRoom({
 
       {/* REPORT STATE: Official Rubric Evaluation */}
       {status === 'report' && evaluation && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 920, margin: '0 auto' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 20,
+            maxWidth: 920,
+            margin: '0 auto',
+          }}
+        >
           <div className="card-elevated">
             <div className="report-header">
               <div>
@@ -690,13 +854,12 @@ export default function ExamRoom({
                     / {evaluation.maxScore}
                   </span>
                 </div>
-                <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 4 }}>
+                <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginTop: 4 }}>
                   {evaluation.percentage}% (Pass cutoff: {exam.passingScorePercent}%)
                 </div>
               </div>
             </div>
 
-            {/* Domain Breakdown */}
             <div style={{ padding: 28, display: 'grid', gap: 18 }}>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 700 }}>
                 Domain-by-Domain Breakdown
@@ -709,7 +872,7 @@ export default function ExamRoom({
                       style={{
                         display: 'flex',
                         justifyContent: 'space-between',
-                        fontSize: '0.92rem',
+                        fontSize: '0.94rem',
                         fontWeight: 600,
                       }}
                     >
@@ -721,7 +884,7 @@ export default function ExamRoom({
                     <div className="progress-track">
                       <div className="progress-fill" style={{ width: `${pct}%` }} />
                     </div>
-                    <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginTop: 6 }}>
+                    <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginTop: 6 }}>
                       {c.feedback}
                     </p>
                   </div>
@@ -730,7 +893,6 @@ export default function ExamRoom({
             </div>
           </div>
 
-          {/* Line-by-Line Corrections & Model Answer */}
           <div
             style={{
               display: 'grid',
@@ -750,7 +912,7 @@ export default function ExamRoom({
                       padding: 14,
                       borderRadius: 'var(--radius-sm)',
                       background: 'var(--bg-subtle)',
-                      fontSize: '0.86rem',
+                      fontSize: '0.88rem',
                     }}
                   >
                     <div style={{ color: 'var(--danger)', marginBottom: 6 }}>
@@ -765,7 +927,10 @@ export default function ExamRoom({
               </div>
             </div>
 
-            <div className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div
+              className="card"
+              style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}
+            >
               <div>
                 <h3 style={{ fontSize: '1.02rem', fontWeight: 700, marginBottom: 10 }}>
                   A+ Model Response ({exam.examLanguage})
@@ -776,8 +941,8 @@ export default function ExamRoom({
                     borderLeft: '3px solid var(--accent)',
                     background: 'var(--accent-soft)',
                     borderRadius: 'var(--radius-sm)',
-                    fontSize: '0.88rem',
-                    lineHeight: 1.55,
+                    fontSize: '0.9rem',
+                    lineHeight: 1.58,
                   }}
                 >
                   {evaluation.modelAnswer}
@@ -788,14 +953,13 @@ export default function ExamRoom({
                 <h3 style={{ fontSize: '0.96rem', fontWeight: 700, marginBottom: 6 }}>
                   Recommended Next Drill
                 </h3>
-                <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+                <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
                   {evaluation.nextDrill}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Actions */}
           <div
             className="card"
             style={{
@@ -807,7 +971,7 @@ export default function ExamRoom({
               flexWrap: 'wrap',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.9rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.92rem' }}>
               <CheckCircle2 size={18} color="var(--accent)" /> Saved to your Progress Dashboard
             </div>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>

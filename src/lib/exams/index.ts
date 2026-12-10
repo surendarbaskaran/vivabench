@@ -17,8 +17,10 @@ export function getExamsByCategory(category: ExamCategory | 'all'): ExamPack[] {
 }
 
 export const CATEGORY_LABELS: Record<ExamCategory | 'all', string> = {
-  all: 'All Launch Tracks',
-  language: 'Language Certifications',
+  all: 'All 8 Tracks',
+  'academic-research': 'PhD & Thesis Vivas',
+  interviews: 'Custom Interviews',
+  language: 'Language Exams',
   healthcare: 'Healthcare OSCEs',
-  'career-civil': 'Vocational & Civil Service',
+  'career-civil': 'Vocational & Civil',
 };

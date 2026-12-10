@@ -1,17 +1,17 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { Newsreader, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
+import { Outfit, Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 
-const newsreader = Newsreader({
+const outfit = Outfit({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-serif',
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-display',
 });
 
-const jakarta = Plus_Jakarta_Sans({
+const inter = Inter({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-sans',
@@ -19,14 +19,14 @@ const jakarta = Plus_Jakarta_Sans({
 
 const jetbrains = JetBrains_Mono({
   subsets: ['latin'],
-  weight: ['400', '600', '700'],
+  weight: ['500', '600', '700'],
   variable: '--font-mono',
 });
 
 export const metadata: Metadata = {
-  title: 'VivaBench — AI Voice Simulator for High-Stakes Oral Exams',
+  title: 'VivaBench — AI Voice Simulator for PhD Vivas, Oral Exams & Interviews',
   description:
-    'Practice high-stakes oral exams with a realistic AI voice examiner and instant official-rubric grading. Goethe B1/B2, PLAB 2 OSCE, German Medical FSP, IHK Fachgespräch, and Spain Oposiciones.',
+    'Practice PhD/Master’s thesis defenses, research vivas, custom job interviews, Goethe B1/B2, PLAB 2 OSCE, German Medical FSP, IHK Fachgespräch, and Spain Oposiciones with an AI examiner panel and official rubric grading.',
 };
 
 export default function RootLayout({
@@ -37,7 +37,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${newsreader.variable} ${jakarta.variable} ${jetbrains.variable}`}
+      className={`${outfit.variable} ${inter.variable} ${jetbrains.variable}`}
     >
       <body>
         <Suspense fallback={<header className="site-header" style={{ height: 68 }} />}>

@@ -11,6 +11,7 @@ export async function POST(req: NextRequest) {
       phaseId?: string;
       transcript?: TranscriptTurn[];
       candidateMessage?: string;
+      documentContext?: string;
     };
 
     if (!body.examSlug || !body.candidateMessage?.trim()) {
@@ -36,6 +37,7 @@ export async function POST(req: NextRequest) {
       phase,
       transcript: body.transcript || [],
       candidateMessage: body.candidateMessage.trim(),
+      documentContext: body.documentContext,
     });
 
     return NextResponse.json(result);

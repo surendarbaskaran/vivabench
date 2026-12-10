@@ -9,6 +9,7 @@ export async function POST(req: NextRequest) {
       examSlug?: string;
       scenarioId?: string;
       transcript?: TranscriptTurn[];
+      documentContext?: string;
     };
 
     if (!body.examSlug) {
@@ -29,7 +30,8 @@ export async function POST(req: NextRequest) {
     const evaluation = await evaluateExamTranscript(
       exam,
       scenario,
-      body.transcript || []
+      body.transcript || [],
+      body.documentContext
     );
 
     return NextResponse.json(evaluation);

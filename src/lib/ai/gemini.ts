@@ -3,6 +3,7 @@ import {
   ExamPack,
   ExamPhase,
   ExamScenario,
+  ExaminerPanelist,
   TranscriptTurn,
 } from '@/lib/exams/types';
 
@@ -14,11 +15,14 @@ interface GeminiTurnInput {
   phase: ExamPhase;
   transcript: TranscriptTurn[];
   candidateMessage: string;
+  documentContext?: string;
 }
 
 interface GeminiTurnOutput {
   reply: string;
   shouldAdvancePhase: boolean;
+  panelistId: string;
+  speakerName: string;
   aiMode: 'gemini' | 'demo';
 }
 
@@ -74,28 +78,57 @@ async function callGeminiText(
   }
 }
 
+function selectActivePanelist(
+  exam: ExamPack,
+  candidateTurnCount: number
+): ExaminerPanelist {
+  if (!exam.panelists || exam.panelists.length === 0) {
+    return {
+      id: 'default',
+      name: exam.examinerRole,
+      role: 'Examiner',
+      focus: 'Oral assessment',
+      initials: 'EX',
+      toneColor: '#14532d',
+    };
+  }
+  return exam.panelists[candidateTurnCount % exam.panelists.length];
+}
+
 export async function generateExaminerTurn(
   input: GeminiTurnInput
 ): Promise<GeminiTurnOutput> {
-  const { exam, scenario, phase, transcript, candidateMessage } = input;
+  const { exam, scenario, phase, transcript, candidateMessage, documentContext } = input;
+
+  const candidateTurnsCount = transcript.filter((t) => t.role === 'candidate').length;
+  const activePanelist = selectActivePanelist(exam, candidateTurnsCount);
 
   const historyLines = transcript
-    .map((t) => `${t.role === 'examiner' ? 'EXAMINER' : 'CANDIDATE'}: ${t.text}`)
+    .map(
+      (t) =>
+        `${t.role === 'examiner' ? t.speakerName || 'EXAMINER' : 'CANDIDATE'}: ${t.text}`
+    )
     .join('\n');
+
+  const docSection = documentContext?.trim()
+    ? `\nCANDIDATE UPLOADED DOCUMENT / THESIS / RESUME CONTEXT (GROUND YOUR QUESTIONS IN THIS):\n"""\n${documentContext.trim().slice(0, 8000)}\n"""\n`
+    : '';
 
   const systemInstruction = `${exam.examinerPersonaPrompt}
 
 EXAM: ${exam.title} (${exam.officialBody})
 LANGUAGE: Respond ONLY in ${exam.examLanguage}.
+ACTIVE PANELIST SPEAKING NOW: ${activePanelist.name} (${activePanelist.role}) — Focus: ${activePanelist.focus}
 SCENARIO: ${scenario.title}
 CANDIDATE BRIEF: ${scenario.candidateBrief}
 SECRET EXAMINER NOTES: ${scenario.examinerSecretNotes}
 CURRENT PHASE (${phase.order}/${exam.phases.length}): ${phase.nativeTitle}
-PHASE GOAL: ${phase.examinerGoal}
+PHASE GOAL: ${phase.examinerGoal}${docSection}
 
 RULES:
-- Stay strictly in character as ${exam.examinerRole}.
-- Keep your spoken turn natural and concise (2 to 4 sentences max) so it sounds great when read aloud via TTS.
+- Stay strictly in character as ${activePanelist.name} (${activePanelist.role}).
+- Keep your spoken turn natural, sharp, and concise (2 to 4 sentences max) so it sounds great when spoken aloud by the browser TTS engine.
+- If candidate uploaded a thesis/paper/CV/JD above, ask specific follow-up questions referencing exact details, claims, methods, or gaps from that document.
 - Do NOT break character or give coaching feedback during the exam.
 - Return valid JSON with keys: "reply" (string) and "shouldAdvancePhase" (boolean, true only if this phase's objective has been sufficiently covered after 2+ candidate turns).`;
 
@@ -119,6 +152,8 @@ Respond as JSON: {"reply": "...", "shouldAdvancePhase": false}`;
         return {
           reply: parsed.reply,
           shouldAdvancePhase: Boolean(parsed.shouldAdvancePhase),
+          panelistId: activePanelist.id,
+          speakerName: activePanelist.name,
           aiMode: 'gemini',
         };
       }
@@ -128,17 +163,21 @@ Respond as JSON: {"reply": "...", "shouldAdvancePhase": false}`;
   }
 
   // Smart Demo Fallback when GEMINI_API_KEY is not configured yet
-  const candidateTurnsCount = transcript.filter(
-    (t) => t.role === 'candidate'
-  ).length;
   const replyIndex = Math.min(
-    candidateTurnsCount,
+    Math.max(0, candidateTurnsCount - 1),
     scenario.demoExaminerReplies.length - 1
   );
-  const reply =
+
+  let reply =
     scenario.demoExaminerReplies[replyIndex] ||
     scenario.demoExaminerReplies[0] ||
     'Thank you. Could you elaborate a little further on that point?';
+
+  // If user uploaded a document in Demo Mode, weave in a snippet so they see document grounding working
+  if (documentContext?.trim() && candidateTurnsCount === 1) {
+    const snippet = documentContext.trim().slice(0, 90).replace(/\s+/g, ' ');
+    reply = `Looking closely at your uploaded document (“${snippet}…”), ${reply.charAt(0).toLowerCase()}${reply.slice(1)}`;
+  }
 
   const shouldAdvancePhase =
     candidateTurnsCount >= 1 && phase.order < exam.phases.length;
@@ -146,6 +185,8 @@ Respond as JSON: {"reply": "...", "shouldAdvancePhase": false}`;
   return {
     reply,
     shouldAdvancePhase,
+    panelistId: activePanelist.id,
+    speakerName: activePanelist.name,
     aiMode: 'demo',
   };
 }
@@ -153,10 +194,14 @@ Respond as JSON: {"reply": "...", "shouldAdvancePhase": false}`;
 export async function evaluateExamTranscript(
   exam: ExamPack,
   scenario: ExamScenario,
-  transcript: TranscriptTurn[]
+  transcript: TranscriptTurn[],
+  documentContext?: string
 ): Promise<EvaluationResult> {
   const formattedTranscript = transcript
-    .map((t) => `[${t.phaseId}] ${t.role.toUpperCase()}: ${t.text}`)
+    .map(
+      (t) =>
+        `[${t.phaseId}] ${t.role === 'examiner' ? t.speakerName || 'EXAMINER' : 'CANDIDATE'}: ${t.text}`
+    )
     .join('\n');
 
   const rubricSpec = exam.rubric
@@ -166,13 +211,17 @@ export async function evaluateExamTranscript(
     )
     .join('\n');
 
+  const docNote = documentContext?.trim()
+    ? `\nCANDIDATE UPLOADED DOCUMENT EXCERPT:\n${documentContext.trim().slice(0, 4000)}\n`
+    : '';
+
   const systemInstruction = `You are a senior certified examiner for ${exam.title} (${exam.officialBody}).
 Evaluate the candidate's oral exam transcript strictly against the official rubric below.
 Be honest, constructive, and specific. Quote actual candidate phrases in corrections.
 Provide feedback in English for universal clarity, while keeping "original", "improved", and "modelAnswer" in ${exam.examLanguage}.
 
 OFFICIAL RUBRIC (Total max: ${exam.maxTotalPoints}, Passing: ${exam.passingScorePercent}%):
-${rubricSpec}
+${rubricSpec}${docNote}
 
 Return ONLY valid JSON matching this exact schema:
 {
@@ -246,11 +295,10 @@ ${formattedTranscript || '(No candidate responses recorded)'}`;
   const combinedText = candidateTurns.map((t) => t.text).join(' ').trim();
   const wordCount = combinedText ? combinedText.split(/\s+/).length : 0;
 
-  // Score scales realistically with response substance (0 words -> 25%, ~60+ words -> ~74-84%)
   const ratio =
     wordCount === 0
       ? 0.25
-      : Math.min(0.86, Math.max(0.45, 0.45 + (wordCount / 140) * 0.41));
+      : Math.min(0.86, Math.max(0.48, 0.48 + (wordCount / 140) * 0.38));
 
   const criteriaScores = exam.rubric.map((criterion, idx) => {
     const variance = idx % 2 === 0 ? 0.04 : -0.03;
@@ -269,8 +317,8 @@ ${formattedTranscript || '(No candidate responses recorded)'}`;
       maxPoints: criterion.maxPoints,
       feedback:
         rawScore / criterion.maxPoints >= 0.7
-          ? `Solid coverage of ${criterion.name.toLowerCase()}. To push higher, add tighter exam-specific connectors and explicitly check off all cue points.`
-          : `Needs more depth on ${criterion.name.toLowerCase()}. Expand your spoken turns with concrete justification and address the examiner's follow-up directly.`,
+          ? `Solid coverage of ${criterion.name.toLowerCase()}. To push higher, add tighter evidence and explicitly check off all cue points.`
+          : `Needs more depth on ${criterion.name.toLowerCase()}. Expand your spoken turns with concrete justification and address the panel's follow-up directly.`,
     };
   });
 
@@ -304,11 +352,19 @@ ${formattedTranscript || '(No candidate responses recorded)'}`;
     },
     'en-GB': {
       improved:
-        'Thank you for sharing that with me—I can hear how worried you’ve been, especially given your sister’s history. I’d like to ask a couple of quick screening questions and then explain our next steps clearly.',
+        'Our core contribution addresses this exact methodological gap: by controlling for confounding baselines and reporting confidence intervals, we isolate the causal effect clearly while acknowledging scope limits.',
       modelAnswer:
-        'Because your bowel habits have changed for six weeks and you’ve noticed some weight loss and bleeding, I’d like to arrange a stool test (FIT) and an urgent two-week specialist referral to rule out anything serious. If you develop severe pain, dizziness, or heavy bleeding before then, please seek urgent help straight away.',
-      bandPass: 'Clear Pass (GMC Safe Consultation)',
-      bandFail: 'Borderline / Fail (Missed Red Flags or Safety-Netting)',
+        'While our study demonstrates statistically significant gains across the primary cohort, external generalizability to unseen populations remains a bounded limitation. A prospective multi-site replication is the clearest next step.',
+      bandPass: 'Pass — Defensible Oral Standard',
+      bandFail: 'Minor / Major Revisions Needed',
+    },
+    'en-US': {
+      improved:
+        'Specifically, I owned the core architectural trade-off: we benchmarked two competing designs, chose the lower-latency path, and cut p99 latency by 68% within one quarter.',
+      modelAnswer:
+        'First, I align on the measurable bottleneck. Second, I present the ablation or trade-off matrix that justified our chosen approach. Finally, I highlight the primary risk and our mitigation plan.',
+      bandPass: 'Strong Hire / Clear Pass',
+      bandFail: 'Borderline — Add Concrete Evidence & Metrics',
     },
     'es-ES': {
       improved:
@@ -330,8 +386,8 @@ ${formattedTranscript || '(No candidate responses recorded)'}`;
     officialBandLabel: verdict === 'Pass' ? tpl.bandPass : tpl.bandFail,
     summary:
       wordCount < 25
-        ? `You spoke ${wordCount} words across ${candidateTurns.length} turn(s). In ${exam.shortTitle}, examiners require sustained, structured turns addressing every cue point. Add your GEMINI_API_KEY in .env.local to enable live Gemini deep-transcript grading.`
-        : `You delivered ${wordCount} words across ${candidateTurns.length} turn(s), demonstrating clear structure for ${exam.shortTitle}. Connect your GEMINI_API_KEY in .env.local for real-time AI pronunciation, syntax, and nuanced rubric evaluation.`,
+        ? `You spoke ${wordCount} words across ${candidateTurns.length} turn(s). In ${exam.shortTitle}, panels expect sustained, structured spoken responses. Add GEMINI_API_KEY in .env.local for live Gemini transcript grading.`
+        : `You delivered ${wordCount} words across ${candidateTurns.length} turn(s), demonstrating clear structure for ${exam.shortTitle}. Connect GEMINI_API_KEY in .env.local for deep live Gemini evaluation.`,
     criteriaScores,
     corrections: [
       {
@@ -341,11 +397,11 @@ ${formattedTranscript || '(No candidate responses recorded)'}`;
             : firstUtterance,
         improved: tpl.improved,
         reason:
-          'Using explicit exam signposting and formal register immediately elevates your score on coherence and interaction.',
+          'Leading with a direct thesis statement backed by concrete evidence immediately elevates examiner confidence.',
       },
     ],
     modelAnswer: tpl.modelAnswer,
-    nextDrill: `Re-run "${scenario.title}" and explicitly cover all ${scenario.cuePoints.length} cue points while keeping each spoken turn between 30–60 seconds.`,
+    nextDrill: `Re-run "${scenario.title}" and explicitly cover all ${scenario.cuePoints.length} cue points while keeping each spoken turn structured (claim → evidence → limitation).`,
     aiMode: 'demo',
   };
 }

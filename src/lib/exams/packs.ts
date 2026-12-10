@@ -2,6 +2,439 @@ import { ExamPack } from './types';
 
 export const EXAM_PACKS: ExamPack[] = [
   {
+    slug: 'phd-thesis-viva',
+    title: 'PhD & Master’s Thesis Defense (Viva Voce)',
+    shortTitle: 'PhD / Thesis Viva',
+    subtitle:
+      'Upload your thesis PDF or abstract and face a realistic 3-professor oral defense committee',
+    category: 'academic-research',
+    categoryLabel: 'Academic & Thesis Viva',
+    region: 'Global Universities',
+    examLanguage: 'English',
+    speechLocale: 'en-GB',
+    annualCandidates: '2M+ / yr (Global PhD & MSc)',
+    competitionTier: 'Very Low',
+    officialBody: 'Doctoral Examination Committee',
+    totalDurationMinutes: 20,
+    passingScorePercent: 65,
+    maxTotalPoints: 100,
+    passPassPriceEur: 39,
+    examinerRole: '3-Professor Doctoral Viva Panel',
+    examinerPersonaPrompt:
+      'You are simulating a rigorous 3-member Doctoral / Master’s Viva Voce examination panel. Ground every question in the candidate’s uploaded thesis text or abstract when provided. Probe original contribution, methodology validity, sample size/threats to validity, literature gaps, and future work. Keep each spoken turn sharp, academic, and concise (2–4 sentences).',
+    panelists: [
+      {
+        id: 'chair',
+        name: 'Prof. Dr. Elena Vance',
+        role: 'Committee Chair',
+        focus: 'Originality, structure & research contribution',
+        avatarUrl: '/avatars/examiner-clinical.jpg',
+        initials: 'EV',
+        toneColor: '#14532d',
+        voicePitch: 1.04,
+        voiceRate: 0.96,
+      },
+      {
+        id: 'method',
+        name: 'Prof. Marcus Thorne',
+        role: 'Methodology Critic',
+        focus: 'Statistical rigor, threats to validity & baselines',
+        initials: 'MT',
+        toneColor: '#1e3a5f',
+        voicePitch: 0.88,
+        voiceRate: 0.95,
+      },
+      {
+        id: 'external',
+        name: 'Dr. Claire Bennett',
+        role: 'External Examiner',
+        focus: 'Literature positioning, limitations & real-world impact',
+        avatarUrl: '/avatars/examiner-clinical.jpg',
+        initials: 'CB',
+        toneColor: '#5b3a29',
+        voicePitch: 1.08,
+        voiceRate: 1.0,
+      },
+    ],
+    supportsDocumentUpload: true,
+    documentPromptLabel: 'Upload Thesis / Dissertation PDF or Paste Abstract & Methodology',
+    documentPromptPlaceholder:
+      'Paste your thesis title, abstract, core research questions, methodology, and key results here — or upload your PDF above so the 3-professor panel grills you on your exact work...',
+    seoTitle: 'PhD & Master’s Thesis Viva Voce AI Simulator | VivaBench',
+    seoDescription:
+      'Upload your thesis PDF or abstract and practice your PhD or Master’s oral defense against a 3-professor AI committee. Instant academic rubric feedback.',
+    keywords: [
+      'PhD viva voce AI simulator',
+      'thesis defense practice questions AI',
+      'master thesis oral defense mock',
+      'doctoral dissertation defense preparation',
+    ],
+    phases: [
+      {
+        id: 'opening-pitch',
+        order: 1,
+        title: 'Thesis Summary & Original Contribution',
+        nativeTitle: 'Stage 1: 3-Minute Research Overview',
+        durationSeconds: 180,
+        instructions:
+          'Summarize your research problem, why existing literature falls short, your core methodology, and your original contribution to the field.',
+        examinerGoal:
+          'Act as the Committee Chair. Listen to the overview, then challenge the novelty of the contribution compared to prior work.',
+      },
+      {
+        id: 'methodology-grilling',
+        order: 2,
+        title: 'Methodology & Validity Grilling',
+        nativeTitle: 'Stage 2: Deep Methodology & Limitations',
+        durationSeconds: 480,
+        instructions:
+          'Defend your experimental/qualitative design, sample size, baseline choices, confounding variables, and reproducibility.',
+        examinerGoal:
+          'Act as the Methodology Critic. Ask tough, specific questions targeting weak assumptions, sample bias, or alternative explanations.',
+      },
+      {
+        id: 'implications',
+        order: 3,
+        title: 'Limitations & Future Work',
+        nativeTitle: 'Stage 3: External Examiner Critique',
+        durationSeconds: 300,
+        instructions:
+          'Acknowledge limitations candidly without undermining your thesis, and articulate concrete next steps for the field.',
+        examinerGoal:
+          'Act as the External Examiner. Ask what the candidate would redo if starting over today and how results generalize.',
+      },
+    ],
+    rubric: [
+      {
+        id: 'contribution',
+        name: 'Original Contribution & Clarity',
+        nativeName: 'Research Significance & Thesis Positioning',
+        maxPoints: 25,
+        description: 'Clearly articulates the knowledge gap and defends why the contribution matters.',
+      },
+      {
+        id: 'methodology',
+        name: 'Methodological Rigor',
+        nativeName: 'Design Validity, Baselines & Analysis',
+        maxPoints: 30,
+        description: 'Defends data collection, evaluation metrics, assumptions, and threats to validity.',
+      },
+      {
+        id: 'critical-defense',
+        name: 'Handling Tough Critique',
+        nativeName: 'Defending Under Devil’s Advocate Pressure',
+        maxPoints: 25,
+        description: 'Handles adversarial questions calmly, distinguishes claims from speculation, owns limitations.',
+      },
+      {
+        id: 'academic-delivery',
+        name: 'Scholarly Communication',
+        nativeName: 'Precision, Structure & Composure',
+        maxPoints: 20,
+        description: 'Concise, jargon-appropriate, structured academic answers without rambling.',
+      },
+    ],
+    scenarios: [
+      {
+        id: 'phd-custom-uploaded',
+        title: 'Your Own Thesis / Dissertation Defense (Upload PDF or Paste Text)',
+        difficulty: 'Challenging',
+        candidateBrief:
+          'Upload your PhD or Master’s thesis PDF (or paste your abstract & key chapters below). The 3-professor committee will read your research and conduct a realistic Viva Voce defense.',
+        cuePoints: [
+          'State your core research question & gap in 60 seconds',
+          'Justify your methodology over the closest alternative approach',
+          'Address threats to validity & sample/dataset limitations honestly',
+          'Defend how your findings generalize beyond your study scope',
+        ],
+        examinerSecretNotes:
+          'If the candidate uploaded a thesis document, reference exact methods, metrics, or claims from it. If not, ask them to state their thesis title and core hypothesis first.',
+        openingLine:
+          'Good morning, and welcome to your Viva Voce examination. To open the defense, could you summarize in two minutes the core gap your thesis addresses and what you consider your single most defensible original contribution?',
+        demoExaminerReplies: [
+          'Thank you. Let me bring in our Methodology Critic: looking closely at your experimental design, why should we trust that your results aren’t driven by selection bias or an under-tuned baseline?',
+          'That’s a helpful clarification. As External Examiner, I’d like to press on limitations: if a reviewer rejects your main claim for lack of external generalizability, how do you respond?',
+          'Final question from the panel: if you had one additional year and unlimited compute or participant access, what is the single follow-up experiment you would run first?',
+        ],
+      },
+      {
+        id: 'phd-applied-ai-healthcare',
+        title: 'Sample Case: Low-Resource Clinical AI Triage Model (MSc/PhD)',
+        difficulty: 'Standard',
+        candidateBrief:
+          'You are defending a thesis proposing a lightweight multilingual LLM triage classifier trained on 12,000 anonymized clinic notes. The panel will challenge your dataset bias, clinical safety, and evaluation metrics.',
+        cuePoints: [
+          'Explain why lightweight models beat frontier LLMs in rural clinics',
+          'Defend F1/recall trade-offs for high-risk false negatives',
+          'Explain IRB/ethics approval and de-identification guarantees',
+          'Discuss prospective clinical trial plans',
+        ],
+        examinerSecretNotes:
+          'Challenge false-negative rates in rare acute presentations and ask why clinician-in-the-loop calibration was not tested prospectively.',
+        openingLine:
+          'Welcome to your thesis defense. You argue that a compact triage model outperforms larger systems in low-resource clinics—please summarize your core contribution and why accuracy alone is insufficient here.',
+        demoExaminerReplies: [
+          'Moving to methodology: your dataset comes from two urban hospitals. What evidence shows your recall won’t collapse under demographic shift in rural clinics?',
+          'You reported strong macro-F1, yet missed 4% of high-acuity red flags. How do you justify clinical safety with that error profile?',
+          'Thank you. What concrete steps would you require before recommending real-world deployment?',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'research-paper-defense',
+    title: 'Research Paper & Grant Oral Defense',
+    shortTitle: 'Research & Grant Viva',
+    subtitle:
+      'Defend your journal paper, conference spotlight, or funding grant against a peer-review panel',
+    category: 'academic-research',
+    categoryLabel: 'Academic & Thesis Viva',
+    region: 'Global Academia & R&D',
+    examLanguage: 'English',
+    speechLocale: 'en-US',
+    annualCandidates: '1.5M+ / yr (Researchers & PIs)',
+    competitionTier: 'Very Low',
+    officialBody: 'Peer-Review & Grant Funding Panel',
+    totalDurationMinutes: 15,
+    passingScorePercent: 65,
+    maxTotalPoints: 100,
+    passPassPriceEur: 39,
+    examinerRole: 'Senior Area Chair & Grant Reviewers',
+    examinerPersonaPrompt:
+      'You are simulating a tough peer-review / grant funding oral Q&A panel (Area Chair + Technical Reviewer + Funding Director). Ground your questions in the uploaded paper or proposal. Probe ablation studies, novelty over state-of-the-art, budget feasibility, and falsifiability.',
+    panelists: [
+      {
+        id: 'area-chair',
+        name: 'Dr. David Alvarez',
+        role: 'Area Chair / Panel Lead',
+        focus: 'Novelty, impact & clarity of claims',
+        initials: 'DA',
+        toneColor: '#1e3a5f',
+        voicePitch: 0.9,
+        voiceRate: 0.98,
+      },
+      {
+        id: 'reviewer-2',
+        name: 'Prof. Hannah Lindqvist',
+        role: 'Reviewer #2 (Skeptic)',
+        focus: 'Ablations, missing baselines & reproducibility',
+        avatarUrl: '/avatars/examiner-clinical.jpg',
+        initials: 'HL',
+        toneColor: '#7c2d12',
+        voicePitch: 1.05,
+        voiceRate: 0.97,
+      },
+    ],
+    supportsDocumentUpload: true,
+    documentPromptLabel: 'Upload Paper / Grant PDF or Paste Abstract & Key Results',
+    documentPromptPlaceholder:
+      'Paste your paper abstract, key claims, tables/results, or grant aims here — or upload the PDF above...',
+    seoTitle: 'Research Paper & Grant Oral Defense AI Simulator | VivaBench',
+    seoDescription:
+      'Rehearse conference Q&A, journal rebuttal, and grant funding interviews against a skeptical AI Reviewer #2 panel grounded in your own PDF.',
+    keywords: [
+      'research paper oral defense practice',
+      'conference Q&A AI simulator',
+      'grant interview panel preparation',
+      'reviewer 2 rebuttal simulator',
+    ],
+    phases: [
+      {
+        id: 'pitch',
+        order: 1,
+        title: 'Core Claim & Novelty',
+        nativeTitle: 'Stage 1: Problem & Key Result Pitch',
+        durationSeconds: 180,
+        instructions:
+          'Deliver a tight summary of your paper or grant aims, highlighting measurable gains over prior state-of-the-art.',
+        examinerGoal: 'Probe whether the claimed gain is truly novel or an incremental tweak.',
+      },
+      {
+        id: 'rebuttal',
+        order: 2,
+        title: 'Reviewer #2 Interrogation',
+        nativeTitle: 'Stage 2: Skeptical Technical Q&A',
+        durationSeconds: 420,
+        instructions:
+          'Answer pointed questions about ablations, edge cases, failure modes, and budget/timeline realism.',
+        examinerGoal: 'Act as a fair but skeptical Reviewer #2 demanding concrete evidence.',
+      },
+    ],
+    rubric: [
+      {
+        id: 'novelty',
+        name: 'Novelty & Framing',
+        nativeName: 'Differentiation vs. Prior Art',
+        maxPoints: 30,
+        description: 'Clearly separates genuine contribution from existing literature.',
+      },
+      {
+        id: 'evidence',
+        name: 'Evidence & Ablations',
+        nativeName: 'Quantitative & Methodological Backing',
+        maxPoints: 35,
+        description: 'Cites specific metrics, controls, and failure cases rather than hand-waving.',
+      },
+      {
+        id: 'rebuttal-poise',
+        name: 'Rebuttal Composure',
+        nativeName: 'Handling Skeptical Reviewers',
+        maxPoints: 35,
+        description: 'Non-defensive, precise, persuasive responses to tough critique.',
+      },
+    ],
+    scenarios: [
+      {
+        id: 'research-custom-doc',
+        title: 'Your Own Research Paper / Grant Proposal (Upload PDF)',
+        difficulty: 'Challenging',
+        candidateBrief:
+          'Upload your manuscript or grant proposal PDF (or paste the abstract) to face an Area Chair and skeptical Reviewer #2.',
+        cuePoints: [
+          'State the core bottleneck your work solves in 3 sentences',
+          'Defend your strongest baseline comparison',
+          'Explain your most surprising failure mode or ablation',
+          'Justify feasibility, milestones, and broader impact',
+        ],
+        examinerSecretNotes:
+          'Reference exact claims or numbers from the uploaded text. Press hard on reproducibility and missing ablations.',
+        openingLine:
+          'Thank you for presenting your work to the review panel. Before Reviewer #2 dives into the technical details, what is the single strongest piece of evidence that your approach outperforms the current standard?',
+        demoExaminerReplies: [
+          'Reviewer #2 here: I’m concerned your improvement comes mainly from extra parameter tuning rather than your core mechanism. What ablation proves otherwise?',
+          'Fair point. Finally, what is the biggest technical risk that could cause this project to fail in the next 12 months, and what is your mitigation plan?',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'custom-job-interview',
+    title: 'Custom Role & Technical Interview',
+    shortTitle: 'Custom Job Interview',
+    subtitle:
+      'Upload your CV + Job Description for a tailored Hiring Manager & Technical Panel interview',
+    category: 'interviews',
+    categoryLabel: 'Role & Job Interviews',
+    region: 'Global',
+    examLanguage: 'English',
+    speechLocale: 'en-US',
+    annualCandidates: '10M+ / yr (Role-Specific)',
+    competitionTier: 'Low–Medium',
+    officialBody: 'Hiring Panel (STAR + Technical)',
+    totalDurationMinutes: 15,
+    passingScorePercent: 65,
+    maxTotalPoints: 100,
+    passPassPriceEur: 29,
+    examinerRole: 'Hiring Manager & Principal Lead',
+    examinerPersonaPrompt:
+      'You are simulating a high-bar hiring panel (Hiring Manager + Principal Technical/Domain Lead). Use the candidate’s pasted Job Description and Resume/Experience to ask sharp, realistic behavioral (STAR) and deep role-specific follow-up questions. Drill past vague answers to ask for concrete metrics, trade-offs, and personal ownership.',
+    panelists: [
+      {
+        id: 'hiring-mgr',
+        name: 'Sarah Jenkins',
+        role: 'Hiring Manager',
+        focus: 'Role fit, ownership, STAR impact & communication',
+        avatarUrl: '/avatars/examiner-clinical.jpg',
+        initials: 'SJ',
+        toneColor: '#14532d',
+        voicePitch: 1.03,
+        voiceRate: 1.0,
+      },
+      {
+        id: 'tech-lead',
+        name: 'Rajesh Patel',
+        role: 'Principal / Bar Raiser',
+        focus: 'Deep technical trade-offs, scale & edge cases',
+        initials: 'RP',
+        toneColor: '#1e3a5f',
+        voicePitch: 0.92,
+        voiceRate: 0.98,
+      },
+    ],
+    supportsDocumentUpload: true,
+    documentPromptLabel: 'Upload Resume / JD PDF or Paste Role & Background',
+    documentPromptPlaceholder:
+      'Paste the Job Description + your Resume or target role (e.g. Senior Backend Engineer, Product Manager, ICU Nurse, Investment Analyst) so the panel tailors every question...',
+    seoTitle: 'Custom AI Voice Job Interview Panel (Upload JD + Resume) | VivaBench',
+    seoDescription:
+      'Paste any Job Description and Resume to practice a realistic voice interview with a Hiring Manager and Bar Raiser. Instant STAR & technical rubric scoring.',
+    keywords: [
+      'custom AI voice interview simulator',
+      'resume and job description mock interview',
+      'technical bar raiser interview practice',
+      'STAR behavioral interview voice grader',
+    ],
+    phases: [
+      {
+        id: 'intro-fit',
+        order: 1,
+        title: 'Role Pitch & Experience Deep-Dive',
+        nativeTitle: 'Round 1: Hiring Manager Screen',
+        durationSeconds: 240,
+        instructions:
+          'Deliver a crisp 90-second positioning pitch tailored to the JD, then walk through one high-impact project using concrete metrics.',
+        examinerGoal: 'Probe for personal ownership ("I" vs "we") and measurable business outcomes.',
+      },
+      {
+        id: 'bar-raiser',
+        order: 2,
+        title: 'Technical / Scenario Bar Raiser',
+        nativeTitle: 'Round 2: Deep Trade-Offs & Behavioral Pressure',
+        durationSeconds: 420,
+        instructions:
+          'Answer tough trade-off, conflict, or system/domain scenario questions directly tied to the role.',
+        examinerGoal: 'Act as the Principal Bar Raiser. Challenge edge cases and push for structured decision-making.',
+      },
+    ],
+    rubric: [
+      {
+        id: 'star-structure',
+        name: 'STAR Clarity & Ownership',
+        nativeName: 'Structured Storytelling & Concrete Metrics',
+        maxPoints: 30,
+        description: 'Clear Situation, Task, Action, and quantifiable Result with clear personal role.',
+      },
+      {
+        id: 'domain-depth',
+        name: 'Technical / Role Depth',
+        nativeName: 'Trade-Off Reasoning & Domain Mastery',
+        maxPoints: 35,
+        description: 'Demonstrates senior judgment, edge-case awareness, and real hands-on depth.',
+      },
+      {
+        id: 'communication',
+        name: 'Executive Communication',
+        nativeName: 'Conciseness, Confidence & Listening',
+        maxPoints: 35,
+        description: 'Answers the exact question asked without rambling; adapts well to follow-ups.',
+      },
+    ],
+    scenarios: [
+      {
+        id: 'interview-custom-jd',
+        title: 'Tailored Interview from Your Job Description & Resume',
+        difficulty: 'Standard',
+        candidateBrief:
+          'Paste your target Job Description and Resume (or upload a PDF) below. The Hiring Manager and Bar Raiser will run a realistic voice interview customized to your exact role.',
+        cuePoints: [
+          'Tailor your 60-second intro directly to the role’s core pain points',
+          'Quantify impact (latency, revenue, cost saved, conversion lift)',
+          'Explain trade-offs you rejected and why',
+          'Own one real mistake or disagreement and what changed after',
+        ],
+        examinerSecretNotes:
+          'Use the pasted JD/Resume to ask hyper-specific follow-ups. If none was pasted, ask them what role they are targeting and dive straight into their proudest project.',
+        openingLine:
+          'Hi, thanks for making time today! I’m Sarah, the Hiring Manager, and Rajesh is joining as our Bar Raiser. To kick us off, could you give us a sharp 60-second overview of your background and the single biggest problem you’ve solved that relates to this role?',
+        demoExaminerReplies: [
+          'Great context. Let’s zoom in on that project—what was the hardest technical or stakeholder trade-off you personally had to make, and what metric proved it was the right call?',
+          'Rajesh here. Tell me about a time a decision you championed went sideways or faced strong pushback from a senior peer. How did you handle it in real time?',
+          'Thanks for walking through that. In your first 90 days in this role, what would you diagnose first before proposing big changes?',
+        ],
+      },
+    ],
+  },
+  {
     slug: 'goethe-b1-sprechen',
     title: 'Goethe-Zertifikat B1 Sprechen',
     shortTitle: 'Goethe B1 Sprechen',
@@ -21,6 +454,19 @@ export const EXAM_PACKS: ExamPack[] = [
     examinerRole: 'Goethe-Institut Prüferin (Frau Dr. Weber)',
     examinerPersonaPrompt:
       'You are Frau Dr. Weber, an official Goethe-Institut B1 oral examiner. Speak strictly in clear, natural B1/B2 German. Be polite, formal (use "Sie" unless in Part 1 partner roleplay where "du" is natural), and keep turns concise (2–3 sentences). Ask realistic follow-up questions that test planning, justifying opinions, and handling counter-proposals.',
+    panelists: [
+      {
+        id: 'weber',
+        name: 'Frau Dr. Weber',
+        role: 'Goethe-Institut Prüferin',
+        focus: 'Teil 1–3 Interaktion, Wortschatz & Strukturen',
+        avatarUrl: '/avatars/examiner-clinical.jpg',
+        initials: 'DW',
+        toneColor: '#14532d',
+        voicePitch: 1.02,
+        voiceRate: 0.94,
+      },
+    ],
     seoTitle: 'Goethe-Zertifikat B1 Sprechen AI Voice Mock Test | VivaBench',
     seoDescription:
       'Practice the official 3-part Goethe B1 & telc German speaking exam with a real-time AI examiner. Instant 100-point rubric score, grammar fixes, and model answers.',
@@ -169,6 +615,19 @@ export const EXAM_PACKS: ExamPack[] = [
     examinerRole: 'Simulated NHS Patient (Margaret Davies, 58)',
     examinerPersonaPrompt:
       'You are Margaret Davies, a 58-year-old simulated NHS patient in a PLAB 2 OSCE station. Stay strictly in character as a slightly anxious patient. Do NOT volunteer hidden red-flag symptoms unless the doctor asks clearly and empathetically. Keep replies realistic and conversational (2–4 sentences).',
+    panelists: [
+      {
+        id: 'patient-margaret',
+        name: 'Margaret Davies (58)',
+        role: 'Simulated NHS Patient',
+        focus: 'Presents symptoms, hidden concerns & ICE cues',
+        avatarUrl: '/avatars/examiner-clinical.jpg',
+        initials: 'MD',
+        toneColor: '#14532d',
+        voicePitch: 1.0,
+        voiceRate: 0.96,
+      },
+    ],
     seoTitle: 'PLAB 2 OSCE AI Patient Simulator & GMC Rubric Grader | VivaBench',
     seoDescription:
       'Practice timed 8-minute PLAB 2 and UKMLA OSCE stations with realistic AI voice patients. Instant scoring on Data Gathering, Clinical Management, and Interpersonal Skills.',
@@ -245,7 +704,7 @@ export const EXAM_PACKS: ExamPack[] = [
         demoExaminerReplies: [
           'It’s mostly been much looser than normal, going three or four times a day. Now that you ask, I did notice a bit of dark blood on the tissue twice last week, and my trousers feel looser lately.',
           'To be completely honest, doctor, I haven’t been sleeping well because my older sister had bowel cancer at 61. Do you think that’s what this is?',
-          'That makes sense, thank you for explaining it so clearly. So what tests do I need to do first, and how soon will I hear back?',
+          'That makes sense, thank you for explaining it so clearly. So what tests do I need first, and how soon will I hear back?',
         ],
       },
       {
@@ -289,9 +748,32 @@ export const EXAM_PACKS: ExamPack[] = [
     passingScorePercent: 60,
     maxTotalPoints: 100,
     passPassPriceEur: 49,
-    examinerRole: 'Patient & Oberarzt (Ärztekammer Prüfer)',
+    examinerRole: 'Patientin & Oberarzt (Ärztekammer Prüfer)',
     examinerPersonaPrompt:
       'You are simulating the German Fachsprachprüfung (FSP) for foreign physicians. In Phase 1, act as a German patient using everyday non-medical German (e.g., "Sodbrennen", "Kurzatmigkeit") and ask what medical terms mean if the doctor uses jargon. In Phase 2, switch to an Oberarzt expecting crisp C1 medical German handover (Anamnese, Verdachtsdiagnose, Differenzialdiagnosen, Procedere).',
+    panelists: [
+      {
+        id: 'fsp-patient',
+        name: 'Frau Sabine Krüger',
+        role: 'Simulationspatientin',
+        focus: 'Teil 1: Arzt-Patienten-Gespräch (Anamnese)',
+        avatarUrl: '/avatars/examiner-clinical.jpg',
+        initials: 'SK',
+        toneColor: '#14532d',
+        voicePitch: 1.04,
+        voiceRate: 0.95,
+      },
+      {
+        id: 'fsp-oberarzt',
+        name: 'Dr. med. Thomas Berger',
+        role: 'Oberarzt (Ärztekammer)',
+        focus: 'Teil 3: Arzt-Arzt-Gespräch & Fachbegriffe',
+        initials: 'TB',
+        toneColor: '#1e3a5f',
+        voicePitch: 0.88,
+        voiceRate: 0.97,
+      },
+    ],
     seoTitle: 'Fachsprachprüfung (FSP) Medizin AI Simulator | VivaBench',
     seoDescription:
       'Train for the German Ärztekammer Fachsprachprüfung (FSP) with AI patients and Oberarzt handovers. Practice Anamnese, Aufklärung, and Arzt-Arzt-Gespräch.',
@@ -400,6 +882,33 @@ export const EXAM_PACKS: ExamPack[] = [
     examinerRole: 'IHK Prüfungsausschuss (Herr Hoffmann)',
     examinerPersonaPrompt:
       'You are Herr Hoffmann, chair of an official German IHK Prüfungsausschuss conducting a Fachgespräch after an apprentice’s Abschlussprojekt presentation. Speak realistic, professional German. Probe technical/business reasoning, cost-benefit (Wirtschaftlichkeit), security/GDPR, and alternatives.',
+    panelists: [
+      {
+        id: 'ihk-chair',
+        name: 'Herr Hoffmann',
+        role: 'IHK Vorsitzender',
+        focus: 'Wirtschaftlichkeit, Projektmanagement & Make-or-Buy',
+        initials: 'HH',
+        toneColor: '#1e3a5f',
+        voicePitch: 0.9,
+        voiceRate: 0.96,
+      },
+      {
+        id: 'ihk-tech',
+        name: 'Frau Schneider',
+        role: 'Fachprüferin IT / DSGVO',
+        focus: 'Architektur, Datenschutz & Qualitätssicherung',
+        avatarUrl: '/avatars/examiner-clinical.jpg',
+        initials: 'FS',
+        toneColor: '#14532d',
+        voicePitch: 1.03,
+        voiceRate: 0.98,
+      },
+    ],
+    supportsDocumentUpload: true,
+    documentPromptLabel: 'Optional: Upload IHK Projektdokumentation (PDF) or Paste Summary',
+    documentPromptPlaceholder:
+      'Optional: Paste your IHK Abschlussprojekt summary (Ist-Zustand, Soll-Konzept, Tech-Stack, Kosten) so the committee grills you on your actual project...',
     seoTitle: 'IHK Fachgespräch AI Simulator — Ausbildung Abschlussprüfung | VivaBench',
     seoDescription:
       'Practice your German IHK Fachgespräch oral defense with a realistic AI committee. Tailored for Fachinformatiker, Kaufleute, and technical Ausbildungsberufe.',
@@ -508,6 +1017,33 @@ export const EXAM_PACKS: ExamPack[] = [
     examinerRole: 'Presidenta del Tribunal (Dra. Carmen Morales)',
     examinerPersonaPrompt:
       'You are Dra. Carmen Morales, President of an official Spanish Oposiciones tribunal evaluating a candidate’s oral defense (Programación Didáctica / Unidad Didáctica under LOMLOE). Speak formal Castilian Spanish. Ask rigorous, realistic tribunal questions on attention to diversity (DUA), evaluation rubrics, and legal framework.',
+    panelists: [
+      {
+        id: 'tribunal-pres',
+        name: 'Dra. Carmen Morales',
+        role: 'Presidenta del Tribunal',
+        focus: 'Normativa LOMLOE, DUA y rigor curricular',
+        avatarUrl: '/avatars/examiner-clinical.jpg',
+        initials: 'CM',
+        toneColor: '#7c2d12',
+        voicePitch: 1.02,
+        voiceRate: 0.96,
+      },
+      {
+        id: 'tribunal-vocal',
+        name: 'Prof. Javier Ruiz',
+        role: 'Vocal del Tribunal',
+        focus: 'Evaluación objetiva y metodologías activas',
+        initials: 'JR',
+        toneColor: '#1e3a5f',
+        voicePitch: 0.9,
+        voiceRate: 0.98,
+      },
+    ],
+    supportsDocumentUpload: true,
+    documentPromptLabel: 'Optional: Upload Programación Didáctica (PDF) or Paste Unit Outline',
+    documentPromptPlaceholder:
+      'Optional: Paste your Programación Didáctica or Situación de Aprendizaje summary so the tribunal questions your exact unit...',
     seoTitle: 'Oposiciones Exposición Oral AI Simulator (LOMLOE) | VivaBench',
     seoDescription:
       'Practice your Spanish Oposiciones oral defense (Programación y Unidad Didáctica) with an AI tribunal. Instant 0–10 rubric feedback and realistic debate questions.',
