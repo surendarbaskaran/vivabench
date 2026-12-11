@@ -50,6 +50,8 @@ async function callGeminiText(
     ],
     generationConfig: {
       temperature: jsonMode ? 0.2 : 0.65,
+      maxOutputTokens: 2048,
+      thinkingConfig: { thinkingBudget: 0 },
       ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
     },
   };
@@ -65,18 +67,30 @@ async function callGeminiText(
     });
 
     if (!res.ok) {
+      const errText = await res.text();
+      console.error('callGeminiText HTTP error:', res.status, errText.slice(0, 200));
       return null;
     }
 
     const data = (await res.json()) as {
       candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
+        content?: { parts?: Array<{ text?: string; thought?: boolean }> };
       }>;
     };
 
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    return text ? text.trim() : null;
-  } catch {
+    const parts = data.candidates?.[0]?.content?.parts || [];
+    const text = parts
+      .filter((p) => !p.thought && typeof p.text === 'string')
+      .map((p) => p.text || '')
+      .join('')
+      .replace(/^```json\s*/i, '')
+      .replace(/^```\s*/i, '')
+      .replace(/```$/i, '')
+      .trim();
+
+    return text || null;
+  } catch (err) {
+    console.error('callGeminiText exception:', err);
     return null;
   }
 }
