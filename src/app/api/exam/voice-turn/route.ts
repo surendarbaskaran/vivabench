@@ -3,6 +3,27 @@ import { getExamBySlug } from '@/lib/exams';
 import { generateExaminerVoiceTurn } from '@/lib/ai/gemini';
 import { TranscriptTurn } from '@/lib/exams/types';
 
+export const maxDuration = 60;
+
+function normalizeAudioMime(rawType?: string, fileName?: string): string {
+  const base = (rawType || '').split(';')[0].trim().toLowerCase();
+  if (
+    base === 'audio/webm' ||
+    base === 'audio/mp4' ||
+    base === 'audio/mpeg' ||
+    base === 'audio/ogg' ||
+    base === 'audio/wav' ||
+    base === 'audio/flac' ||
+    base === 'audio/aac'
+  ) {
+    return base;
+  }
+  if (base === 'audio/x-m4a' || fileName?.endsWith('.m4a')) return 'audio/mp4';
+  if (base === 'audio/x-wav' || fileName?.endsWith('.wav')) return 'audio/wav';
+  if (fileName?.endsWith('.ogg')) return 'audio/ogg';
+  return 'audio/webm';
+}
+
 export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
@@ -16,6 +37,13 @@ export async function POST(req: NextRequest) {
     if (!examSlug || !audioFile || !(audioFile instanceof File)) {
       return NextResponse.json(
         { error: 'examSlug and audio recording are required.' },
+        { status: 400 }
+      );
+    }
+
+    if (audioFile.size < 100) {
+      return NextResponse.json(
+        { error: 'Audio recording was empty. Please speak for at least 1 second.' },
         { status: 400 }
       );
     }
@@ -39,7 +67,7 @@ export async function POST(req: NextRequest) {
 
     const arrayBuffer = await audioFile.arrayBuffer();
     const audioBase64 = Buffer.from(new Uint8Array(arrayBuffer)).toString('base64');
-    const audioMimeType = audioFile.type?.split(';')[0] || 'audio/webm';
+    const audioMimeType = normalizeAudioMime(audioFile.type, audioFile.name);
 
     const result = await generateExaminerVoiceTurn({
       exam,

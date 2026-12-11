@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+export const maxDuration = 60;
+
 const TTS_MODEL = process.env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts';
 
 /**
@@ -76,7 +78,11 @@ export async function POST(req: NextRequest) {
         contents: [
           {
             role: 'user',
-            parts: [{ text: `Read the following spoken examiner dialogue naturally and clearly:\n\n${text}` }],
+            parts: [
+              {
+                text: `Speak the following examiner dialogue naturally and clearly, without adding any extra words:\n\n${text}`,
+              },
+            ],
           },
         ],
         generationConfig: {
@@ -97,7 +103,7 @@ export async function POST(req: NextRequest) {
       const errText = await res.text();
       console.error('Gemini TTS API error:', res.status, errText.slice(0, 200));
       return NextResponse.json(
-        { error: 'Gemini TTS unavailable' },
+        { error: 'Gemini TTS unavailable', detail: errText.slice(0, 140) },
         { status: 503 }
       );
     }
@@ -112,7 +118,10 @@ export async function POST(req: NextRequest) {
       }>;
     };
 
-    const inline = data.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+    const parts = data.candidates?.[0]?.content?.parts || [];
+    const audioPart = parts.find((p) => p.inlineData?.data);
+    const inline = audioPart?.inlineData;
+
     if (!inline?.data) {
       return NextResponse.json(
         { error: 'No audio returned by Gemini TTS' },

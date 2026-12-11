@@ -274,8 +274,8 @@ RULES:
                   text: `Conversation so far:\n${historyLines || '(Exam just started)'}\n\nListen to the attached candidate audio turn, transcribe it accurately, and respond in character as JSON.`,
                 },
                 {
-                  inline_data: {
-                    mime_type: audioMimeType,
+                  inlineData: {
+                    mimeType: audioMimeType,
                     data: audioBase64,
                   },
                 },
@@ -293,7 +293,12 @@ RULES:
         const data = (await res.json()) as {
           candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
         };
-        const raw = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        const raw = data.candidates?.[0]?.content?.parts
+          ?.map((p) => p.text || '')
+          .join('')
+          .replace(/^```json\s*/i, '')
+          .replace(/```$/i, '')
+          .trim();
         if (raw) {
           const parsed = JSON.parse(raw) as {
             candidateTranscript?: string;
@@ -312,6 +317,9 @@ RULES:
             };
           }
         }
+      } else {
+        const errText = await res.text();
+        console.error('Gemini voice-turn HTTP error:', res.status, errText.slice(0, 200));
       }
     } catch (err) {
       console.error('Gemini native voice turn failed:', err);

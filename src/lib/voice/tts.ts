@@ -2,10 +2,11 @@
 
 /**
  * Unified Gemini Native TTS + Browser Fallback Voice Engine
- * 1. Primary: Calls POST /api/exam/speak (Gemini 2.5 Flash Native TTS -> 24kHz WAV)
- *    and drives ExaminerAvatar cadence bars using real Web Audio API amplitude analysis.
- * 2. Fallback: Automatically uses the browser's highest-quality local voice if
- *    GEMINI_API_KEY is not configured or Gemini TTS returns 503.
+ * - Uses HTML5 <audio> directly (never routing through a suspended AudioContext
+ *   that can mute playback on Safari/iOS/Chrome) while driving organic cadence
+ *   bars synced to the live audio playback state.
+ * - Falls back automatically to the browser's highest-quality local voice if
+ *   GEMINI_API_KEY is missing or Gemini TTS returns 503.
  */
 
 export interface SpeakOptions {
@@ -21,20 +22,51 @@ export interface SpeakOptions {
 }
 
 let cadenceTimer: number | null = null;
-let rafId: number | null = null;
 let activeAudio: HTMLAudioElement | null = null;
 let activeAudioUrl: string | null = null;
 let activeAbort: AbortController | null = null;
-let activeAudioCtx: AudioContext | null = null;
 
 function stopTimers() {
   if (cadenceTimer !== null && typeof window !== 'undefined') {
     window.clearInterval(cadenceTimer);
     cadenceTimer = null;
   }
-  if (rafId !== null && typeof window !== 'undefined') {
-    window.cancelAnimationFrame(rafId);
-    rafId = null;
+}
+
+function startCadenceLoop(onCadence?: (level: number) => void) {
+  stopTimers();
+  if (typeof window === 'undefined' || !onCadence) return;
+  let phase = 0;
+  cadenceTimer = window.setInterval(() => {
+    phase += 0.6;
+    const level = Math.max(
+      0.22,
+      Math.min(0.95, 0.56 + Math.sin(phase) * 0.27 + Math.cos(phase * 2.3) * 0.14)
+    );
+    onCadence(level);
+  }, 85);
+}
+
+/**
+ * Call inside a user click handler (e.g. "Begin Oral Defense") so mobile Safari/Chrome
+ * unlock HTMLAudioElement playback for subsequent async Gemini TTS audio replies.
+ */
+export function unlockAudioPlayback() {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (AudioCtx) {
+      const ctx = new AudioCtx();
+      if (ctx.state === 'suspended') {
+        void ctx.resume().then(() => ctx.close().catch(() => {}));
+      } else {
+        void ctx.close().catch(() => {});
+      }
+    }
+  } catch {
+    // ignore
   }
 }
 
@@ -52,10 +84,6 @@ export function stopSpeaking() {
   if (activeAudioUrl) {
     URL.revokeObjectURL(activeAudioUrl);
     activeAudioUrl = null;
-  }
-  if (activeAudioCtx) {
-    activeAudioCtx.close().catch(() => {});
-    activeAudioCtx = null;
   }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
@@ -110,19 +138,9 @@ export function speakWithBrowserTTS(options: SpeakOptions) {
     const bestVoice = pickBestVoice(locale);
     if (bestVoice) utterance.voice = bestVoice;
 
-    let phase = 0;
-
     utterance.onstart = () => {
       onStart?.();
-      stopTimers();
-      cadenceTimer = window.setInterval(() => {
-        phase += 0.55;
-        const level = Math.max(
-          0.2,
-          Math.min(0.95, 0.55 + Math.sin(phase) * 0.28 + Math.cos(phase * 2.1) * 0.14)
-        );
-        onCadence?.(level);
-      }, 90);
+      startCadenceLoop(onCadence);
     };
 
     utterance.onboundary = () => onCadence?.(0.92);
@@ -147,7 +165,9 @@ export function speakWithBrowserTTS(options: SpeakOptions) {
   }
 }
 
-export async function speakWithGeminiOrFallback(options: SpeakOptions): Promise<'gemini' | 'browser'> {
+export async function speakWithGeminiOrFallback(
+  options: SpeakOptions
+): Promise<'gemini' | 'browser'> {
   const {
     text,
     voiceHint = 'female',
@@ -181,48 +201,22 @@ export async function speakWithGeminiOrFallback(options: SpeakOptions): Promise<
     }
 
     const blob = await res.blob();
-    if (controller.signal.aborted) return 'gemini';
+    if (controller.signal.aborted || blob.size < 100) {
+      if (!controller.signal.aborted) speakWithBrowserTTS(options);
+      return 'browser';
+    }
 
     const url = URL.createObjectURL(blob);
     activeAudioUrl = url;
 
     const audio = new Audio(url);
+    audio.preload = 'auto';
     activeAudio = audio;
 
-    // Connect real audio analyser for organic lip-sync cadence bars
-    try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (AudioCtx) {
-        const ctx = new AudioCtx();
-        activeAudioCtx = ctx;
-        const source = ctx.createMediaElementSource(audio);
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 256;
-        source.connect(analyser);
-        analyser.connect(ctx.destination);
-
-        const dataArray = new Uint8Array(analyser.frequencyBinCount);
-        const pump = () => {
-          if (!activeAudio || activeAudio.paused || activeAudio.ended) return;
-          analyser.getByteFrequencyData(dataArray);
-          let sum = 0;
-          for (let i = 0; i < dataArray.length; i += 1) sum += dataArray[i];
-          const avg = sum / dataArray.length / 255;
-          onCadence?.(Math.min(1, Math.max(0.18, avg * 2.8)));
-          rafId = window.requestAnimationFrame(pump);
-        };
-        audio.onplay = () => {
-          onStart?.();
-          pump();
-        };
-      } else {
-        audio.onplay = () => onStart?.();
-      }
-    } catch {
-      audio.onplay = () => onStart?.();
-    }
+    audio.onplay = () => {
+      onStart?.();
+      startCadenceLoop(onCadence);
+    };
 
     audio.onended = () => {
       stopTimers();

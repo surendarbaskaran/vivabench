@@ -22,7 +22,11 @@ import {
   TranscriptTurn,
 } from '@/lib/exams/types';
 import { consumeCredit, getUserPlan, saveAttempt } from '@/lib/storage';
-import { speakWithGeminiOrFallback, stopSpeaking } from '@/lib/voice/tts';
+import {
+  speakWithGeminiOrFallback,
+  stopSpeaking,
+  unlockAudioPlayback,
+} from '@/lib/voice/tts';
 import ExaminerAvatar from '@/components/ExaminerAvatar';
 
 interface ExamRoomProps {
@@ -78,6 +82,7 @@ export default function ExamRoom({
 
   const [isSending, setIsSending] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [micError, setMicError] = useState<string | null>(null);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [aiMode, setAiMode] = useState<'gemini' | 'demo' | null>(null);
@@ -110,6 +115,17 @@ export default function ExamRoom({
   useEffect(() => {
     transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [transcript, isSending]);
+
+  useEffect(() => {
+    if (!isRecording) {
+      setRecordingSeconds(0);
+      return;
+    }
+    const id = window.setInterval(() => {
+      setRecordingSeconds((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [isRecording]);
 
   const speakTurn = useCallback(
     (text: string, panelistId?: string) => {
@@ -155,6 +171,13 @@ export default function ExamRoom({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (file.size > 4 * 1024 * 1024) {
+      setUploadStatus(
+        'File is over 4 MB. Please upload a smaller PDF/image (under 4 MB) or paste the key sections below.'
+      );
+      return;
+    }
+
     setIsUploading(true);
     setUploadStatus('Reading document (with automatic Gemini OCR for scanned PDFs/images)...');
 
@@ -192,6 +215,7 @@ export default function ExamRoom({
   };
 
   const startSession = () => {
+    unlockAudioPlayback();
     const startDuration =
       mode === 'diagnostic'
         ? 120
@@ -250,7 +274,13 @@ export default function ExamRoom({
         panelistId?: string;
         speakerName?: string;
         aiMode?: 'gemini' | 'demo';
+        error?: string;
       };
+
+      if (!res.ok) {
+        setMicError(data.error || 'Voice processing failed. Please try again.');
+        return;
+      }
 
       if (data.aiMode) setAiMode(data.aiMode);
       if (data.panelistId) setActivePanelistId(data.panelistId);
@@ -300,6 +330,7 @@ export default function ExamRoom({
       return;
     }
 
+    unlockAudioPlayback();
     stopSpeaking();
     setIsSpeaking(false);
 
@@ -342,15 +373,15 @@ export default function ExamRoom({
         const blob = new Blob(audioChunksRef.current, {
           type: recorder.mimeType || 'audio/webm',
         });
-        if (blob.size > 300) {
+        if (blob.size > 200) {
           void submitVoiceBlob(blob);
         } else {
-          setMicError('Recording was too short—tap Speak and talk for a few seconds.');
+          setMicError('Recording was too short—tap Speak and talk for at least 1–2 seconds.');
         }
       };
 
       mediaRecorderRef.current = recorder;
-      recorder.start();
+      recorder.start(250);
       setIsRecording(true);
     } catch {
       setMicError(
@@ -864,7 +895,7 @@ export default function ExamRoom({
                   disabled={isSending || status === 'grading'}
                 >
                   {isRecording ? <MicOff size={18} /> : <Mic size={18} />}
-                  {isRecording ? 'Stop & Send' : 'Speak'}
+                  {isRecording ? `Stop & Send (${formatTimer(recordingSeconds)})` : 'Speak'}
                 </button>
 
                 <textarea

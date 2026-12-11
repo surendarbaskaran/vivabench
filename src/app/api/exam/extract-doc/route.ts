@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { extractText } from 'unpdf';
 
+export const maxDuration = 60;
+
 const MAX_CHARS = 12000;
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB (safe under Vercel 4.5 MB payload limit)
 const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
 async function extractWithGeminiOCR(
@@ -15,6 +17,13 @@ async function extractWithGeminiOCR(
       text: null,
       error:
         'This PDF appears to be scanned/image-based (no embedded text). Add GEMINI_API_KEY in Vercel Environment Variables to enable automatic Gemini OCR.',
+    };
+  }
+
+  if (!base64Data || base64Data.length < 16) {
+    return {
+      text: null,
+      error: 'Uploaded file appears to be empty (0 bytes).',
     };
   }
 
@@ -35,8 +44,8 @@ async function extractWithGeminiOCR(
             role: 'user',
             parts: [
               {
-                inline_data: {
-                  mime_type: mimeType,
+                inlineData: {
+                  mimeType,
                   data: base64Data,
                 },
               },
@@ -56,15 +65,20 @@ async function extractWithGeminiOCR(
       const errBody = await res.text();
       return {
         text: null,
-        error: `Gemini OCR failed (${res.status}). ${errBody.slice(0, 140)}`,
+        error: `Gemini OCR failed (${res.status}). ${errBody.slice(0, 180)}`,
       };
     }
 
     const data = (await res.json()) as {
       candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
     };
-    const ocrText = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
-    return ocrText ? { text: ocrText } : { text: null, error: 'Gemini OCR returned empty text.' };
+    const textPart = data.candidates?.[0]?.content?.parts
+      ?.map((p) => p.text || '')
+      .join('\n')
+      .trim();
+    return textPart
+      ? { text: textPart }
+      : { text: null, error: 'Gemini OCR returned empty text.' };
   } catch (err) {
     console.error('Gemini OCR error:', err);
     return { text: null, error: 'Gemini OCR network request failed.' };
@@ -83,9 +97,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (file.size === 0) {
+      return NextResponse.json(
+        { error: 'The selected file is empty (0 bytes).' },
+        { status: 400 }
+      );
+    }
+
     if (file.size > MAX_UPLOAD_BYTES) {
       return NextResponse.json(
-        { error: 'File exceeds 10 MB limit. Please upload a smaller PDF or paste key sections.' },
+        {
+          error:
+            'File exceeds the 4 MB upload limit. Please compress your PDF or paste the key sections below.',
+        },
         { status: 413 }
       );
     }
@@ -119,11 +143,15 @@ export async function POST(req: NextRequest) {
       extractionMethod = 'text';
     } else if (isPdf) {
       const arrayBuffer = await file.arrayBuffer();
-      const uint8 = new Uint8Array(arrayBuffer);
+      // Preserve an immutable copy BEFORE passing a clone to unpdf (PDF.js may detach the buffer!)
+      const rawBuffer = Buffer.from(new Uint8Array(arrayBuffer));
+      const base64Pdf = rawBuffer.toString('base64');
 
-      // 1. Fast path: try embedded PDF text layer via unpdf
+      // 1. Fast path: try embedded PDF text layer via unpdf on a separate copy
       try {
-        const { text } = await extractText(uint8, { mergePages: true });
+        const unpdfCopy = new Uint8Array(rawBuffer.length);
+        unpdfCopy.set(rawBuffer);
+        const { text } = await extractText(unpdfCopy, { mergePages: true });
         extracted = Array.isArray(text) ? text.join('\n') : String(text || '');
         extractionMethod = 'unpdf';
       } catch {
@@ -133,8 +161,7 @@ export async function POST(req: NextRequest) {
       // 2. OCR fallback for scanned / image-based PDFs via Gemini Multimodal
       const cleanedFast = extracted.replace(/\s+/g, ' ').trim();
       if (cleanedFast.length < 40) {
-        const base64 = Buffer.from(uint8).toString('base64');
-        const ocr = await extractWithGeminiOCR(base64, 'application/pdf');
+        const ocr = await extractWithGeminiOCR(base64Pdf, 'application/pdf');
         if (ocr.text) {
           extracted = ocr.text;
           extractionMethod = 'gemini-ocr';
@@ -153,12 +180,13 @@ export async function POST(req: NextRequest) {
       const arrayBuffer = await file.arrayBuffer();
       const base64 = Buffer.from(new Uint8Array(arrayBuffer)).toString('base64');
       const mime =
-        file.type ||
-        (lower.endsWith('.png')
+        file.type && file.type.startsWith('image/')
+          ? file.type
+          : lower.endsWith('.png')
           ? 'image/png'
           : lower.endsWith('.webp')
           ? 'image/webp'
-          : 'image/jpeg');
+          : 'image/jpeg';
       const ocr = await extractWithGeminiOCR(base64, mime);
       if (!ocr.text) {
         return NextResponse.json(
