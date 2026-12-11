@@ -478,12 +478,15 @@ export default function ExamRoom({
     setStatus('grading');
 
     try {
+      const elapsed = Math.max(10, initialSeconds - secondsLeft);
       const res = await fetch('/api/exam/evaluate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           examSlug: exam.slug,
           scenarioId: scenario.id,
+          mode,
+          durationSeconds: elapsed,
           transcript,
           documentContext: documentContext.trim() || undefined,
         }),
@@ -493,7 +496,6 @@ export default function ExamRoom({
       setEvaluation(result);
       setAiMode(result.aiMode);
 
-      const elapsed = Math.max(10, initialSeconds - secondsLeft);
       const attempt: SavedAttempt = {
         id: `att-${Date.now()}`,
         examSlug: exam.slug,

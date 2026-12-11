@@ -1,10 +1,39 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
 export default function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+
+    void supabase.auth.getUser().then(({ data }) => {
+      setUserEmail(data.user?.email || null);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserEmail(session?.user?.email || null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleSignOut = async () => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    setUserEmail(null);
+    router.refresh();
+  };
 
   return (
     <header className="site-header">
@@ -36,16 +65,34 @@ export default function Navbar() {
         </nav>
 
         <div className="nav-actions">
-          <Link href="/dashboard" className="btn btn-ghost btn-sm" id="nav-dashboard-btn">
-            My Scores
-          </Link>
-          <Link
-            href="/simulate/phd-thesis-viva?mode=diagnostic"
-            className="btn btn-primary btn-sm"
-            id="nav-free-demo-btn"
-          >
-            Free 2-Min Mock
-          </Link>
+          {userEmail ? (
+            <>
+              <Link href="/dashboard" className="btn btn-ghost btn-sm" id="nav-dashboard-btn">
+                {userEmail.split('@')[0]}
+              </Link>
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="btn btn-secondary btn-sm"
+                id="nav-signout-btn"
+              >
+                Sign Out
+              </button>
+            </>
+          ) : (
+            <>
+              <Link href="/login" className="btn btn-ghost btn-sm" id="nav-login-btn">
+                Sign In
+              </Link>
+              <Link
+                href="/simulate/phd-thesis-viva?mode=diagnostic"
+                className="btn btn-primary btn-sm"
+                id="nav-free-demo-btn"
+              >
+                Free 2-Min Mock
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </header>

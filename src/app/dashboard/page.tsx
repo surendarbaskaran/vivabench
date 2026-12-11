@@ -2,17 +2,52 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Award, Clock, Mic } from 'lucide-react';
+import { ArrowRight, Award, Clock, Database, Mic } from 'lucide-react';
 import { SavedAttempt } from '@/lib/exams/types';
 import { getSavedAttempts, getUserPlan, UserPlanState } from '@/lib/storage';
+
+interface MeApiResponse {
+  supabaseConfigured: boolean;
+  authenticated: boolean;
+  user: { id: string; email: string } | null;
+  profile: {
+    plan_type: 'free' | 'exam-pass' | 'pro-monthly';
+    credits_remaining: number;
+  } | null;
+  attempts: SavedAttempt[];
+}
 
 export default function DashboardPage() {
   const [attempts, setAttempts] = useState<SavedAttempt[]>([]);
   const [plan, setPlan] = useState<UserPlanState | null>(null);
+  const [authEmail, setAuthEmail] = useState<string | null>(null);
+  const [storageMode, setStorageMode] = useState<'supabase' | 'local'>('local');
 
   useEffect(() => {
+    // Load instant local fallback first
     setAttempts(getSavedAttempts());
     setPlan(getUserPlan());
+
+    // Upgrade to live Supabase Postgres data if user is signed in
+    void fetch('/api/user/me')
+      .then((res) => (res.ok ? (res.json() as Promise<MeApiResponse>) : null))
+      .then((data) => {
+        if (data?.authenticated && data.user) {
+          setAuthEmail(data.user.email);
+          setStorageMode('supabase');
+          setAttempts(data.attempts || []);
+          if (data.profile) {
+            setPlan({
+              planType: data.profile.plan_type,
+              creditsRemaining: data.profile.credits_remaining,
+              updatedAt: new Date().toISOString(),
+            });
+          }
+        }
+      })
+      .catch(() => {
+        // stay on localStorage fallback
+      });
   }, []);
 
   const avgPercent =
@@ -30,12 +65,31 @@ export default function DashboardPage() {
       <div className="container">
         <div className="section-header">
           <div>
-            <p className="eyebrow">Candidate Progress</p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, flexWrap: 'wrap' }}>
+              <p className="eyebrow" style={{ marginBottom: 0 }}>
+                Candidate Progress
+              </p>
+              <span className={`tag ${storageMode === 'supabase' ? 'tag-accent' : ''}`}>
+                <Database size={12} />
+                {storageMode === 'supabase'
+                  ? `Synced to Supabase (${authEmail})`
+                  : 'Local Browser Storage'}
+              </span>
+            </div>
             <h1 className="section-title" style={{ fontSize: 'clamp(1.9rem, 3vw, 2.5rem)' }}>
               Your Oral Exam Readiness
             </h1>
             <p className="section-sub">
               Every completed mock exam is graded against official rubrics and logged here.
+              {storageMode === 'local' && (
+                <>
+                  {' '}
+                  <Link href="/login" style={{ color: 'var(--accent)', fontWeight: 700 }}>
+                    Sign in
+                  </Link>{' '}
+                  to sync scores across devices.
+                </>
+              )}
             </p>
           </div>
           <Link href="/#exams" className="btn btn-primary" id="dashboard-new-mock">
@@ -47,10 +101,10 @@ export default function DashboardPage() {
         <div className="steps-grid" style={{ marginBottom: 32 }}>
           <div className="card step-card">
             <span className="stat-label">Completed Simulations</span>
-            <div className="font-serif" style={{ fontSize: '2.2rem', fontWeight: 600, marginTop: 6 }}>
+            <div className="font-display" style={{ fontSize: '2.2rem', fontWeight: 700, marginTop: 6 }}>
               {attempts.length}
             </div>
-            <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+            <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
               {passCount} predicted pass(es)
             </div>
           </div>
@@ -58,19 +112,19 @@ export default function DashboardPage() {
           <div className="card step-card">
             <span className="stat-label">Average Rubric Score</span>
             <div
-              className="font-serif"
-              style={{ fontSize: '2.2rem', fontWeight: 600, marginTop: 6, color: 'var(--accent)' }}
+              className="font-display"
+              style={{ fontSize: '2.2rem', fontWeight: 700, marginTop: 6, color: 'var(--accent)' }}
             >
               {attempts.length > 0 ? `${avgPercent}%` : '—'}
             </div>
-            <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+            <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
               Across all attempted tracks
             </div>
           </div>
 
           <div className="card step-card">
             <span className="stat-label">Active Access Plan</span>
-            <div className="font-serif" style={{ fontSize: '1.6rem', fontWeight: 600, marginTop: 10 }}>
+            <div className="font-display" style={{ fontSize: '1.55rem', fontWeight: 700, marginTop: 10 }}>
               {plan?.planType === 'pro-monthly'
                 ? 'Pro Unlimited'
                 : plan?.planType === 'exam-pass'
@@ -83,7 +137,7 @@ export default function DashboardPage() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 4,
-                fontSize: '0.84rem',
+                fontSize: '0.86rem',
                 color: 'var(--accent)',
                 fontWeight: 600,
                 marginTop: 6,
@@ -95,7 +149,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Attempt History */}
-        <h2 className="font-serif" style={{ fontSize: '1.5rem', marginBottom: 16 }}>
+        <h2 className="font-display" style={{ fontSize: '1.45rem', fontWeight: 700, marginBottom: 16 }}>
           Recent Mock Attempts
         </h2>
 
@@ -107,11 +161,11 @@ export default function DashboardPage() {
               Take a free 2-minute diagnostic to see your baseline score and exact phrase fixes.
             </p>
             <Link
-              href="/simulate/goethe-b1-sprechen?mode=diagnostic"
+              href="/simulate/phd-thesis-viva?mode=diagnostic"
               className="btn btn-primary"
               id="dashboard-first-mock"
             >
-              Try Goethe B1 Free Diagnostic
+              Try PhD / Thesis Viva Free Diagnostic
             </Link>
           </div>
         ) : (
@@ -140,9 +194,11 @@ export default function DashboardPage() {
                       >
                         {attempt.evaluation.verdict} · {attempt.evaluation.percentage}%
                       </span>
-                      <span className="tag">{attempt.mode === 'full' ? 'Full Mock' : '2-Min Diagnostic'}</span>
                       <span className="tag">
-                        <Clock size={12} /> {Math.round(attempt.durationSeconds / 60)}m
+                        {attempt.mode === 'full' ? 'Full Mock' : '2-Min Diagnostic'}
+                      </span>
+                      <span className="tag">
+                        <Clock size={12} /> {Math.max(1, Math.round(attempt.durationSeconds / 60))}m
                       </span>
                     </div>
                     <strong style={{ fontSize: '1.05rem' }}>{attempt.examTitle}</strong>
@@ -152,7 +208,10 @@ export default function DashboardPage() {
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                    <div className="font-mono" style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--accent)' }}>
+                    <div
+                      className="font-mono"
+                      style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--accent)' }}
+                    >
                       {attempt.evaluation.overallScore}/{attempt.evaluation.maxScore}
                     </div>
                     <Link
