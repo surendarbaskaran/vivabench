@@ -298,6 +298,8 @@ RULES:
           ],
           generationConfig: {
             temperature: 0.45,
+            maxOutputTokens: 1024,
+            thinkingConfig: { thinkingBudget: 0 },
             responseMimeType: 'application/json',
           },
         }),
@@ -305,12 +307,16 @@ RULES:
 
       if (res.ok) {
         const data = (await res.json()) as {
-          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+          candidates?: Array<{
+            content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+          }>;
         };
         const raw = data.candidates?.[0]?.content?.parts
-          ?.map((p) => p.text || '')
+          ?.filter((p) => !p.thought && typeof p.text === 'string')
+          .map((p) => p.text || '')
           .join('')
           .replace(/^```json\s*/i, '')
+          .replace(/^```\s*/i, '')
           .replace(/```$/i, '')
           .trim();
         if (raw) {
