@@ -36,7 +36,7 @@ async function callGeminiText(
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     DEFAULT_MODEL
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  )}:generateContent`;
 
   const body: Record<string, unknown> = {
     system_instruction: {
@@ -57,7 +57,10 @@ async function callGeminiText(
   try {
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
       body: JSON.stringify(body),
     });
 
