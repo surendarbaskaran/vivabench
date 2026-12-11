@@ -54,7 +54,7 @@ export default function HomePage() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/avatars/examiner-clinical.jpg"
+                  src="/avatars/examiner-chair.jpg"
                   alt="Prof. Dr. Elena Vance"
                   style={{
                     width: 44,
