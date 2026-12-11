@@ -82,9 +82,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(result);
   } catch (err) {
     console.error('Error in /api/exam/voice-turn:', err);
-    return NextResponse.json(
-      { error: 'Failed to process native voice turn.' },
-      { status: 500 }
-    );
+    const message =
+      err instanceof Error ? err.message : 'Failed to process native voice turn.';
+    return NextResponse.json({ error: message }, { status: 502 });
   }
 }

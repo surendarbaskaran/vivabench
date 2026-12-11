@@ -271,82 +271,114 @@ RULES:
       DEFAULT_MODEL
     )}:generateContent`;
 
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: systemInstruction }] },
-          contents: [
+    const requestPayload = JSON.stringify({
+      system_instruction: { parts: [{ text: systemInstruction }] },
+      contents: [
+        {
+          role: 'user',
+          parts: [
             {
-              role: 'user',
-              parts: [
-                {
-                  text: `Conversation so far:\n${historyLines || '(Exam just started)'}\n\nListen to the attached candidate audio turn, transcribe it accurately, and respond in character as JSON.`,
-                },
-                {
-                  inlineData: {
-                    mimeType: audioMimeType,
-                    data: audioBase64,
-                  },
-                },
-              ],
+              text: `Conversation so far:\n${historyLines || '(Exam just started)'}\n\nListen carefully to the full attached candidate audio turn (it may be 1–3 minutes long). Transcribe it accurately into "candidateTranscript" and respond in character as JSON.`,
+            },
+            {
+              inlineData: {
+                mimeType: audioMimeType,
+                data: audioBase64,
+              },
             },
           ],
-          generationConfig: {
-            temperature: 0.45,
-            maxOutputTokens: 1024,
-            thinkingConfig: { thinkingBudget: 0 },
-            responseMimeType: 'application/json',
-          },
-        }),
-      });
+        },
+      ],
+      generationConfig: {
+        temperature: 0.4,
+        maxOutputTokens: 4096,
+        thinkingConfig: { thinkingBudget: 0 },
+        responseMimeType: 'application/json',
+      },
+    });
 
-      if (res.ok) {
-        const data = (await res.json()) as {
-          candidates?: Array<{
-            content?: { parts?: Array<{ text?: string; thought?: boolean }> };
-          }>;
-        };
-        const raw = data.candidates?.[0]?.content?.parts
-          ?.filter((p) => !p.thought && typeof p.text === 'string')
-          .map((p) => p.text || '')
-          .join('')
-          .replace(/^```json\s*/i, '')
-          .replace(/^```\s*/i, '')
-          .replace(/```$/i, '')
-          .trim();
-        if (raw) {
-          const parsed = JSON.parse(raw) as {
-            candidateTranscript?: string;
-            reply?: string;
-            shouldAdvancePhase?: boolean;
+    let lastStatus = 0;
+    let lastErrSnippet = '';
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: requestPayload,
+        });
+
+        lastStatus = res.status;
+
+        if (res.ok) {
+          const data = (await res.json()) as {
+            candidates?: Array<{
+              content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+            }>;
           };
-          if (parsed.reply) {
-            return {
-              candidateTranscript:
-                parsed.candidateTranscript?.trim() || '(Spoken audio response)',
-              reply: parsed.reply,
-              shouldAdvancePhase: Boolean(parsed.shouldAdvancePhase),
-              panelistId: activePanelist.id,
-              speakerName: activePanelist.name,
-              aiMode: 'gemini',
-            };
+          const raw = data.candidates?.[0]?.content?.parts
+            ?.filter((p) => !p.thought && typeof p.text === 'string')
+            .map((p) => p.text || '')
+            .join('')
+            .replace(/^```json\s*/i, '')
+            .replace(/^```\s*/i, '')
+            .replace(/```$/i, '')
+            .trim();
+
+          if (raw) {
+            try {
+              const parsed = JSON.parse(raw) as {
+                candidateTranscript?: string;
+                reply?: string;
+                shouldAdvancePhase?: boolean;
+              };
+              if (parsed.reply) {
+                return {
+                  candidateTranscript:
+                    parsed.candidateTranscript?.trim() || '(Spoken audio response)',
+                  reply: parsed.reply,
+                  shouldAdvancePhase: Boolean(parsed.shouldAdvancePhase),
+                  panelistId: activePanelist.id,
+                  speakerName: activePanelist.name,
+                  aiMode: 'gemini',
+                };
+              }
+            } catch (parseErr) {
+              console.error('Gemini voice-turn JSON parse error:', parseErr, raw.slice(0, 200));
+            }
+          }
+        } else {
+          lastErrSnippet = (await res.text()).slice(0, 180);
+          console.error('Gemini voice-turn HTTP error:', res.status, lastErrSnippet);
+          // Retry once on transient rate limit or 5xx
+          if (attempt === 0 && (res.status === 429 || res.status >= 500)) {
+            await new Promise((r) => setTimeout(r, 900));
+            continue;
           }
         }
-      } else {
-        const errText = await res.text();
-        console.error('Gemini voice-turn HTTP error:', res.status, errText.slice(0, 200));
+      } catch (err) {
+        console.error('Gemini native voice turn failed:', err);
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 700));
+          continue;
+        }
       }
-    } catch (err) {
-      console.error('Gemini native voice turn failed:', err);
+      break;
     }
+
+    // If API key IS configured but Gemini failed on this audio clip, throw a clear error
+    // instead of silently pretending GEMINI_API_KEY is missing!
+    throw new Error(
+      lastStatus === 429
+        ? 'Gemini rate limit reached briefly — please wait a few seconds and speak again.'
+        : `Gemini could not process that audio clip (status ${lastStatus || 'network'}). Try a slightly shorter turn (under 2 minutes) or tap Speak again.`
+    );
   }
 
-  // Fallback when GEMINI_API_KEY is missing or invalid
+  // Fallback ONLY when GEMINI_API_KEY is truly not configured
   const replyIndex = Math.min(
     candidateTurnsCount,
     scenario.demoExaminerReplies.length - 1
