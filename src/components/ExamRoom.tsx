@@ -22,7 +22,7 @@ import {
   TranscriptTurn,
 } from '@/lib/exams/types';
 import { consumeCredit, getUserPlan, saveAttempt } from '@/lib/storage';
-import { speakWithBrowserTTS, stopSpeaking } from '@/lib/voice/tts';
+import { speakWithGeminiOrFallback, stopSpeaking } from '@/lib/voice/tts';
 import ExaminerAvatar from '@/components/ExaminerAvatar';
 
 interface ExamRoomProps {
@@ -31,37 +31,17 @@ interface ExamRoomProps {
   initialMode: 'diagnostic' | 'full';
 }
 
-interface SpeechRecognitionAlternativeLike {
-  transcript: string;
-}
-
-interface SpeechRecognitionResultLike {
-  0: SpeechRecognitionAlternativeLike;
-  isFinal: boolean;
-}
-
-interface SpeechRecognitionEventLike {
-  results: ArrayLike<SpeechRecognitionResultLike>;
-}
-
-interface SpeechRecognitionLike {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
-
-type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
-
 function formatTimer(seconds: number): string {
   const safe = Math.max(0, seconds);
   const mins = Math.floor(safe / 60);
   const secs = safe % 60;
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function getVoiceHintForPanelist(avatarUrl?: string): 'female' | 'male' | 'warm-female' {
+  if (avatarUrl?.includes('critic')) return 'male';
+  if (avatarUrl?.includes('clinical')) return 'warm-female';
+  return 'female';
 }
 
 export default function ExamRoom({
@@ -92,10 +72,13 @@ export default function ExamRoom({
   );
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speakingLevel, setSpeakingLevel] = useState(0);
+  const [voiceEngineLabel, setVoiceEngineLabel] = useState<'Gemini Native Voice' | 'Browser Voice'>(
+    'Gemini Native Voice'
+  );
 
   const [isSending, setIsSending] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
-  const [speechSupported, setSpeechSupported] = useState(false);
+  const [micError, setMicError] = useState<string | null>(null);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [aiMode, setAiMode] = useState<'gemini' | 'demo' | null>(null);
   const [evaluation, setEvaluation] = useState<EvaluationResult | null>(null);
@@ -108,7 +91,9 @@ export default function ExamRoom({
       : exam.phases.reduce((sum, p) => sum + p.durationSeconds, 0);
   const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
 
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -116,16 +101,9 @@ export default function ExamRoom({
     setCreditsLeft(plan.creditsRemaining);
     setPlanType(plan.planType);
 
-    if (typeof window !== 'undefined') {
-      const w = window as unknown as {
-        SpeechRecognition?: SpeechRecognitionCtor;
-        webkitSpeechRecognition?: SpeechRecognitionCtor;
-      };
-      setSpeechSupported(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
-    }
-
     return () => {
       stopSpeaking();
+      mediaStreamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, []);
 
@@ -139,17 +117,23 @@ export default function ExamRoom({
       const panelist =
         exam.panelists.find((p) => p.id === panelistId) || exam.panelists[0];
 
-      speakWithBrowserTTS({
+      void speakWithGeminiOrFallback({
         text,
         locale: exam.speechLocale,
+        voiceHint: getVoiceHintForPanelist(panelist?.avatarUrl),
         pitch: panelist?.voicePitch ?? 1.0,
         rate: panelist?.voiceRate ?? 0.97,
+        preferGeminiTTS: true,
         onStart: () => setIsSpeaking(true),
         onCadence: (lvl) => setSpeakingLevel(lvl),
         onEnd: () => {
           setIsSpeaking(false);
           setSpeakingLevel(0);
         },
+      }).then((engine) => {
+        setVoiceEngineLabel(
+          engine === 'gemini' ? 'Gemini Native Voice' : 'Browser Voice'
+        );
       });
     },
     [exam.panelists, exam.speechLocale, voiceEnabled]
@@ -172,7 +156,7 @@ export default function ExamRoom({
     if (!file) return;
 
     setIsUploading(true);
-    setUploadStatus('Extracting text from document...');
+    setUploadStatus('Reading document (with automatic Gemini OCR for scanned PDFs/images)...');
 
     try {
       const formData = new FormData();
@@ -184,6 +168,7 @@ export default function ExamRoom({
       const data = (await res.json()) as {
         fileName?: string;
         charCount?: number;
+        method?: 'text' | 'unpdf' | 'gemini-ocr';
         text?: string;
         error?: string;
       };
@@ -193,8 +178,10 @@ export default function ExamRoom({
       } else {
         setDocumentContext(data.text);
         setUploadedFileName(data.fileName || file.name);
+        const methodNote =
+          data.method === 'gemini-ocr' ? ' via Gemini OCR' : '';
         setUploadStatus(
-          `Loaded ${data.fileName} (${Math.round((data.charCount || 0) / 100) / 10}k chars) — panel will grill you on this document.`
+          `Loaded ${data.fileName}${methodNote} (${Math.round((data.charCount || 0) / 100) / 10}k chars) — panel will grill you on this document.`
         );
       }
     } catch {
@@ -215,6 +202,7 @@ export default function ExamRoom({
     setPhaseIndex(0);
     setEvaluation(null);
     setDraft('');
+    setMicError(null);
     setActivePanelistId(firstPanelist?.id || 'default');
 
     const openingTurn: TranscriptTurn = {
@@ -232,11 +220,82 @@ export default function ExamRoom({
     speakTurn(scenario.openingLine, firstPanelist?.id);
   };
 
-  const toggleRecording = () => {
-    if (typeof window === 'undefined') return;
+  const submitVoiceBlob = async (audioBlob: Blob) => {
+    setIsSending(true);
+    setMicError(null);
 
-    if (isRecording && recognitionRef.current) {
-      recognitionRef.current.stop();
+    const currentPhase = exam.phases[phaseIndex] || exam.phases[0];
+
+    try {
+      const formData = new FormData();
+      const ext = audioBlob.type.includes('mp4') ? 'm4a' : 'webm';
+      formData.append('audio', audioBlob, `candidate-turn.${ext}`);
+      formData.append('examSlug', exam.slug);
+      formData.append('scenarioId', scenario.id);
+      formData.append('phaseId', currentPhase.id);
+      formData.append('transcript', JSON.stringify(transcript));
+      if (documentContext.trim()) {
+        formData.append('documentContext', documentContext.trim());
+      }
+
+      const res = await fetch('/api/exam/voice-turn', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = (await res.json()) as {
+        candidateTranscript?: string;
+        reply?: string;
+        shouldAdvancePhase?: boolean;
+        panelistId?: string;
+        speakerName?: string;
+        aiMode?: 'gemini' | 'demo';
+      };
+
+      if (data.aiMode) setAiMode(data.aiMode);
+      if (data.panelistId) setActivePanelistId(data.panelistId);
+
+      let nextPhaseIdx = phaseIndex;
+      if (data.shouldAdvancePhase && phaseIndex < exam.phases.length - 1) {
+        nextPhaseIdx = phaseIndex + 1;
+        setPhaseIndex(nextPhaseIdx);
+      }
+
+      const candidateTurn: TranscriptTurn = {
+        id: `turn-c-${Date.now()}`,
+        role: 'candidate',
+        text: data.candidateTranscript || '(Spoken audio response)',
+        phaseId: currentPhase.id,
+        timestamp: new Date().toISOString(),
+      };
+
+      const replyText =
+        data.reply || 'Thank you. Please continue with the next point.';
+
+      const examinerTurn: TranscriptTurn = {
+        id: `turn-e-${Date.now() + 1}`,
+        role: 'examiner',
+        speakerName: data.speakerName || exam.examinerRole,
+        panelistId: data.panelistId,
+        text: replyText,
+        phaseId: exam.phases[nextPhaseIdx].id,
+        timestamp: new Date().toISOString(),
+      };
+
+      setTranscript((prev) => [...prev, candidateTurn, examinerTurn]);
+      speakTurn(replyText, data.panelistId);
+    } catch {
+      setMicError('Could not send audio turn. Please try speaking again or type below.');
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const toggleNativeVoiceRecording = async () => {
+    setMicError(null);
+
+    if (isRecording && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
       setIsRecording(false);
       return;
     }
@@ -244,40 +303,69 @@ export default function ExamRoom({
     stopSpeaking();
     setIsSpeaking(false);
 
-    const w = window as unknown as {
-      SpeechRecognition?: SpeechRecognitionCtor;
-      webkitSpeechRecognition?: SpeechRecognitionCtor;
-    };
-    const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
-    if (!Ctor) return;
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices ||
+      !navigator.mediaDevices.getUserMedia
+    ) {
+      setMicError('Microphone access requires HTTPS or localhost in your browser.');
+      return;
+    }
 
-    const recognition = new Ctor();
-    recognition.lang = exam.speechLocale;
-    recognition.continuous = true;
-    recognition.interimResults = true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
 
-    recognition.onresult = (event: SpeechRecognitionEventLike) => {
-      let combined = '';
-      for (let i = 0; i < event.results.length; i += 1) {
-        combined += event.results[i][0].transcript;
-      }
-      setDraft(combined.trim());
-    };
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/webm')
+        ? 'audio/webm'
+        : MediaRecorder.isTypeSupported('audio/mp4')
+        ? 'audio/mp4'
+        : '';
 
-    recognition.onerror = () => setIsRecording(false);
-    recognition.onend = () => setIsRecording(false);
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
 
-    recognitionRef.current = recognition;
-    setIsRecording(true);
-    recognition.start();
+      audioChunksRef.current = [];
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) {
+          audioChunksRef.current.push(ev.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        mediaStreamRef.current = null;
+        const blob = new Blob(audioChunksRef.current, {
+          type: recorder.mimeType || 'audio/webm',
+        });
+        if (blob.size > 300) {
+          void submitVoiceBlob(blob);
+        } else {
+          setMicError('Recording was too short—tap Speak and talk for a few seconds.');
+        }
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setIsRecording(true);
+    } catch {
+      setMicError(
+        'Microphone permission was denied. Allow mic access in your browser bar or type below.'
+      );
+      setIsRecording(false);
+    }
   };
 
-  const handleSendTurn = async () => {
+  const handleSendTextTurn = async () => {
     const message = draft.trim();
     if (!message || isSending || status !== 'running') return;
 
-    if (isRecording && recognitionRef.current) {
-      recognitionRef.current.stop();
+    if (isRecording && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
       setIsRecording(false);
     }
 
@@ -349,8 +437,8 @@ export default function ExamRoom({
   };
 
   const finishAndGrade = async () => {
-    if (isRecording && recognitionRef.current) {
-      recognitionRef.current.stop();
+    if (isRecording && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
       setIsRecording(false);
     }
     stopSpeaking();
@@ -419,7 +507,7 @@ export default function ExamRoom({
               {exam.title}
             </h1>
             <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-              {exam.examinerRole} · Browser Neural Voice ({exam.speechLocale})
+              {exam.examinerRole} · {voiceEngineLabel} ({exam.speechLocale})
             </div>
           </div>
         </div>
@@ -454,7 +542,7 @@ export default function ExamRoom({
         </div>
       </div>
 
-      {/* READY STATE: Pre-Exam Briefing + Optional PDF/Document Upload */}
+      {/* READY STATE: Pre-Exam Briefing + PDF/Image OCR Upload */}
       {status === 'ready' && (
         <div className="card-elevated" style={{ padding: 32, maxWidth: 860, margin: '0 auto' }}>
           <p className="eyebrow">Pre-Examination Briefing</p>
@@ -462,8 +550,8 @@ export default function ExamRoom({
             Configure your oral defense session
           </h2>
           <p style={{ color: 'var(--text-secondary)', marginBottom: 22 }}>
-            Your examiner panel speaks in <strong>{exam.examLanguage}</strong> using zero-cost
-            in-browser voice synthesis, powered by Gemini text reasoning &amp; official{' '}
+            Powered by <strong>Gemini Native Voice &amp; Audio</strong> (works on every browser &amp;
+            phone) in <strong>{exam.examLanguage}</strong>, with official{' '}
             <strong>0–{exam.maxTotalPoints}</strong> rubric grading.
           </p>
 
@@ -531,16 +619,16 @@ export default function ExamRoom({
             </div>
           </div>
 
-          {/* Document / Thesis / Resume Upload Section */}
+          {/* Document / Thesis / Resume / Scanned PDF / Image OCR Upload */}
           {exam.supportsDocumentUpload && (
             <div className="doc-upload-box">
               <div className="doc-upload-header">
                 <div>
                   <strong style={{ fontSize: '0.94rem', display: 'block' }}>
-                    {exam.documentPromptLabel || 'Upload Document (PDF / TXT / MD)'}
+                    {exam.documentPromptLabel || 'Upload Document (PDF / Image / TXT)'}
                   </strong>
                   <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                    The AI panel reads your uploaded document and tailors every viva question to it.
+                    Supports standard PDFs, scanned PDFs &amp; photos (via Gemini OCR), or pasted text.
                   </span>
                 </div>
                 <label
@@ -549,19 +637,29 @@ export default function ExamRoom({
                   style={{ cursor: 'pointer' }}
                 >
                   <FileUp size={15} />
-                  {isUploading ? 'Reading PDF...' : uploadedFileName ? 'Replace File' : 'Upload PDF / TXT'}
+                  {isUploading
+                    ? 'Running OCR...'
+                    : uploadedFileName
+                    ? 'Replace File'
+                    : 'Upload PDF / Image'}
                 </label>
                 <input
                   id="sim-doc-file-input"
                   type="file"
-                  accept=".pdf,.txt,.md"
+                  accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md"
                   onChange={(e) => void handleFileUpload(e)}
                   style={{ display: 'none' }}
                 />
               </div>
 
               {uploadStatus && (
-                <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--accent)' }}>
+                <div
+                  style={{
+                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                    color: uploadStatus.startsWith('Loaded') ? 'var(--accent)' : 'var(--danger)',
+                  }}
+                >
                   {uploadStatus}
                 </div>
               )}
@@ -610,8 +708,8 @@ export default function ExamRoom({
               Plan:{' '}
               <strong>
                 {planType === 'pro-monthly' ? 'Pro Unlimited' : `${creditsLeft} credits left`}
-              </strong>
-              {!speechSupported && ' · Browser mic unavailable (text mode enabled)'}
+              </strong>{' '}
+              · Native Mic + Gemini Audio ready
             </div>
             <button
               type="button"
@@ -628,7 +726,6 @@ export default function ExamRoom({
       {/* RUNNING STATE: Live Exam Room with Audio-Synced Human Examiner Avatar */}
       {(status === 'running' || status === 'grading') && (
         <div className="sim-layout">
-          {/* Left Cue Card & Phase Stepper */}
           <aside className="card sim-sidebar">
             <div>
               <span className="stat-label">Current Stage</span>
@@ -696,7 +793,6 @@ export default function ExamRoom({
             </div>
           </aside>
 
-          {/* Right Live Avatar + Voice & Transcript Stage */}
           <section className="card sim-stage" aria-label="Examination dialogue">
             <ExaminerAvatar
               panelists={exam.panelists}
@@ -744,63 +840,67 @@ export default function ExamRoom({
               ))}
 
               {isSending && (
-                <div className="turn-item turn-examiner" style={{ opacity: 0.72 }}>
+                <div className="turn-item turn-examiner" style={{ opacity: 0.75 }}>
                   <div className="turn-meta">Examination Panel</div>
-                  <div>Analyzing your answer &amp; preparing follow-up question...</div>
+                  <div>Listening to your voice &amp; preparing follow-up...</div>
                 </div>
               )}
               <div ref={transcriptEndRef} />
             </div>
 
             <div className="sim-controls">
+              {micError && (
+                <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--danger)' }}>
+                  {micError}
+                </div>
+              )}
               <div className="sim-input-row">
-                {speechSupported && (
-                  <button
-                    type="button"
-                    id="sim-mic-toggle-btn"
-                    className={`btn ${isRecording ? 'btn-danger mic-pulse' : 'btn-secondary'}`}
-                    style={{ height: 54, padding: '0 16px' }}
-                    onClick={toggleRecording}
-                    disabled={isSending || status === 'grading'}
-                  >
-                    {isRecording ? <MicOff size={18} /> : <Mic size={18} />}
-                    {isRecording ? 'Stop' : 'Speak'}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  id="sim-mic-toggle-btn"
+                  className={`btn ${isRecording ? 'btn-danger mic-pulse' : 'btn-primary'}`}
+                  style={{ height: 54, padding: '0 18px' }}
+                  onClick={() => void toggleNativeVoiceRecording()}
+                  disabled={isSending || status === 'grading'}
+                >
+                  {isRecording ? <MicOff size={18} /> : <Mic size={18} />}
+                  {isRecording ? 'Stop & Send' : 'Speak'}
+                </button>
 
                 <textarea
                   id="sim-candidate-input"
                   className="sim-textarea"
                   placeholder={
                     isRecording
-                      ? `Listening in ${exam.examLanguage}... speak clearly, then press Send`
-                      : `Speak with the mic or type your answer in ${exam.examLanguage}...`
+                      ? `Recording your voice in ${exam.examLanguage}... tap "Stop & Send" when done`
+                      : `Tap Speak for Gemini Native Voice, or type in ${exam.examLanguage}...`
                   }
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
-                      void handleSendTurn();
+                      void handleSendTextTurn();
                     }
                   }}
-                  disabled={isSending || status === 'grading'}
+                  disabled={isSending || status === 'grading' || isRecording}
                 />
 
                 <button
                   type="button"
                   id="sim-send-turn-btn"
-                  className="btn btn-primary"
-                  style={{ height: 54, padding: '0 18px' }}
-                  disabled={!draft.trim() || isSending || status === 'grading'}
-                  onClick={() => void handleSendTurn()}
+                  className="btn btn-secondary"
+                  style={{ height: 54, padding: '0 16px' }}
+                  disabled={!draft.trim() || isSending || status === 'grading' || isRecording}
+                  onClick={() => void handleSendTextTurn()}
                 >
                   <Send size={16} /> Send
                 </button>
               </div>
               <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                Zero-server-cost browser voice active · Complete 2–3 spoken turns, then click{' '}
-                <strong>Finish &amp; Grade Exam</strong> for your official rubric score card.
+                <strong>Native Voice Mode:</strong> Tap <strong>Speak</strong> → answer aloud →
+                tap <strong>Stop &amp; Send</strong>. Gemini transcribes your audio and replies
+                aloud.
               </div>
             </div>
           </section>

@@ -194,6 +194,149 @@ Respond as JSON: {"reply": "...", "shouldAdvancePhase": false}`;
   };
 }
 
+interface GeminiVoiceTurnInput {
+  exam: ExamPack;
+  scenario: ExamScenario;
+  phase: ExamPhase;
+  transcript: TranscriptTurn[];
+  audioBase64: string;
+  audioMimeType: string;
+  documentContext?: string;
+}
+
+interface GeminiVoiceTurnOutput extends GeminiTurnOutput {
+  candidateTranscript: string;
+}
+
+export async function generateExaminerVoiceTurn(
+  input: GeminiVoiceTurnInput
+): Promise<GeminiVoiceTurnOutput> {
+  const {
+    exam,
+    scenario,
+    phase,
+    transcript,
+    audioBase64,
+    audioMimeType,
+    documentContext,
+  } = input;
+
+  const candidateTurnsCount = transcript.filter((t) => t.role === 'candidate').length;
+  const activePanelist = selectActivePanelist(exam, candidateTurnsCount + 1);
+  const apiKey = process.env.GEMINI_API_KEY;
+
+  if (apiKey) {
+    const historyLines = transcript
+      .map(
+        (t) =>
+          `${t.role === 'examiner' ? t.speakerName || 'EXAMINER' : 'CANDIDATE'}: ${t.text}`
+      )
+      .join('\n');
+
+    const docSection = documentContext?.trim()
+      ? `\nCANDIDATE UPLOADED DOCUMENT / THESIS / RESUME CONTEXT (GROUND YOUR QUESTIONS IN THIS):\n"""\n${documentContext.trim().slice(0, 8000)}\n"""\n`
+      : '';
+
+    const systemInstruction = `${exam.examinerPersonaPrompt}
+
+EXAM: ${exam.title} (${exam.officialBody})
+LANGUAGE: Respond ONLY in ${exam.examLanguage}.
+ACTIVE PANELIST SPEAKING NOW: ${activePanelist.name} (${activePanelist.role}) — Focus: ${activePanelist.focus}
+SCENARIO: ${scenario.title}
+CANDIDATE BRIEF: ${scenario.candidateBrief}
+SECRET EXAMINER NOTES: ${scenario.examinerSecretNotes}
+CURRENT PHASE (${phase.order}/${exam.phases.length}): ${phase.nativeTitle}
+PHASE GOAL: ${phase.examinerGoal}${docSection}
+
+RULES:
+- First, accurately transcribe the candidate's spoken audio in ${exam.examLanguage} into "candidateTranscript".
+- Second, stay strictly in character as ${activePanelist.name} (${activePanelist.role}) and respond concisely (2 to 4 sentences max) in "reply".
+- Return ONLY valid JSON with keys: "candidateTranscript" (string), "reply" (string), and "shouldAdvancePhase" (boolean).`;
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      DEFAULT_MODEL
+    )}:generateContent`;
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: systemInstruction }] },
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  text: `Conversation so far:\n${historyLines || '(Exam just started)'}\n\nListen to the attached candidate audio turn, transcribe it accurately, and respond in character as JSON.`,
+                },
+                {
+                  inline_data: {
+                    mime_type: audioMimeType,
+                    data: audioBase64,
+                  },
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.45,
+            responseMimeType: 'application/json',
+          },
+        }),
+      });
+
+      if (res.ok) {
+        const data = (await res.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        };
+        const raw = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (raw) {
+          const parsed = JSON.parse(raw) as {
+            candidateTranscript?: string;
+            reply?: string;
+            shouldAdvancePhase?: boolean;
+          };
+          if (parsed.reply) {
+            return {
+              candidateTranscript:
+                parsed.candidateTranscript?.trim() || '(Spoken audio response)',
+              reply: parsed.reply,
+              shouldAdvancePhase: Boolean(parsed.shouldAdvancePhase),
+              panelistId: activePanelist.id,
+              speakerName: activePanelist.name,
+              aiMode: 'gemini',
+            };
+          }
+        }
+      }
+    } catch (err) {
+      console.error('Gemini native voice turn failed:', err);
+    }
+  }
+
+  // Fallback when GEMINI_API_KEY is missing or invalid
+  const replyIndex = Math.min(
+    candidateTurnsCount,
+    scenario.demoExaminerReplies.length - 1
+  );
+  return {
+    candidateTranscript:
+      '(Voice clip recorded — add a valid GEMINI_API_KEY in Vercel to enable live Gemini audio transcription)',
+    reply:
+      scenario.demoExaminerReplies[replyIndex] ||
+      scenario.demoExaminerReplies[0] ||
+      'Thank you. Could you elaborate a little further on that point?',
+    shouldAdvancePhase: candidateTurnsCount >= 1 && phase.order < exam.phases.length,
+    panelistId: activePanelist.id,
+    speakerName: activePanelist.name,
+    aiMode: 'demo',
+  };
+}
+
 export async function evaluateExamTranscript(
   exam: ExamPack,
   scenario: ExamScenario,

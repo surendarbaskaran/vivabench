@@ -2,6 +2,74 @@ import { NextRequest, NextResponse } from 'next/server';
 import { extractText } from 'unpdf';
 
 const MAX_CHARS = 12000;
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+
+async function extractWithGeminiOCR(
+  base64Data: string,
+  mimeType: string
+): Promise<{ text: string | null; error?: string }> {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return {
+      text: null,
+      error:
+        'This PDF appears to be scanned/image-based (no embedded text). Add GEMINI_API_KEY in Vercel Environment Variables to enable automatic Gemini OCR.',
+    };
+  }
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    DEFAULT_MODEL
+  )}:generateContent`;
+
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                inline_data: {
+                  mime_type: mimeType,
+                  data: base64Data,
+                },
+              },
+              {
+                text: 'Perform accurate OCR and extract all readable text from this document (preserving headings, abstract, methodology, metrics, experience, and key claims). Output plain text only, without markdown code fences or extra commentary.',
+              },
+            ],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.1,
+        },
+      }),
+    });
+
+    if (!res.ok) {
+      const errBody = await res.text();
+      return {
+        text: null,
+        error: `Gemini OCR failed (${res.status}). ${errBody.slice(0, 140)}`,
+      };
+    }
+
+    const data = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const ocrText = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+    return ocrText ? { text: ocrText } : { text: null, error: 'Gemini OCR returned empty text.' };
+  } catch (err) {
+    console.error('Gemini OCR error:', err);
+    return { text: null, error: 'Gemini OCR network request failed.' };
+  }
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,31 +78,96 @@ export async function POST(req: NextRequest) {
 
     if (!file || !(file instanceof File)) {
       return NextResponse.json(
-        { error: 'Please upload a PDF, TXT, or Markdown file.' },
+        { error: 'Please upload a PDF, image (PNG/JPG/WEBP), TXT, or Markdown file.' },
         { status: 400 }
+      );
+    }
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json(
+        { error: 'File exceeds 10 MB limit. Please upload a smaller PDF or paste key sections.' },
+        { status: 413 }
       );
     }
 
     const fileName = file.name || 'document';
     const lower = fileName.toLowerCase();
     let extracted = '';
+    let extractionMethod: 'text' | 'unpdf' | 'gemini-ocr' = 'text';
 
-    if (lower.endsWith('.pdf') || file.type === 'application/pdf') {
-      const arrayBuffer = await file.arrayBuffer();
-      const uint8 = new Uint8Array(arrayBuffer);
-      const { text } = await extractText(uint8, { mergePages: true });
-      extracted = Array.isArray(text) ? text.join('\n') : String(text || '');
-    } else if (
+    const isPdf = lower.endsWith('.pdf') || file.type === 'application/pdf';
+    const isImage =
+      lower.endsWith('.png') ||
+      lower.endsWith('.jpg') ||
+      lower.endsWith('.jpeg') ||
+      lower.endsWith('.webp') ||
+      file.type.startsWith('image/');
+    const isText =
       lower.endsWith('.txt') ||
       lower.endsWith('.md') ||
-      file.type.startsWith('text/')
-    ) {
-      extracted = await file.text();
-    } else {
+      file.type.startsWith('text/');
+
+    if (!isPdf && !isImage && !isText) {
       return NextResponse.json(
-        { error: 'Unsupported file type. Upload a .pdf, .txt, or .md file.' },
+        { error: 'Unsupported file type. Upload a .pdf, .png, .jpg, .webp, .txt, or .md file.' },
         { status: 400 }
       );
+    }
+
+    if (isText) {
+      extracted = await file.text();
+      extractionMethod = 'text';
+    } else if (isPdf) {
+      const arrayBuffer = await file.arrayBuffer();
+      const uint8 = new Uint8Array(arrayBuffer);
+
+      // 1. Fast path: try embedded PDF text layer via unpdf
+      try {
+        const { text } = await extractText(uint8, { mergePages: true });
+        extracted = Array.isArray(text) ? text.join('\n') : String(text || '');
+        extractionMethod = 'unpdf';
+      } catch {
+        extracted = '';
+      }
+
+      // 2. OCR fallback for scanned / image-based PDFs via Gemini Multimodal
+      const cleanedFast = extracted.replace(/\s+/g, ' ').trim();
+      if (cleanedFast.length < 40) {
+        const base64 = Buffer.from(uint8).toString('base64');
+        const ocr = await extractWithGeminiOCR(base64, 'application/pdf');
+        if (ocr.text) {
+          extracted = ocr.text;
+          extractionMethod = 'gemini-ocr';
+        } else {
+          return NextResponse.json(
+            {
+              error:
+                ocr.error ||
+                'No readable text found in this PDF. Try pasting the text directly.',
+            },
+            { status: 422 }
+          );
+        }
+      }
+    } else if (isImage) {
+      const arrayBuffer = await file.arrayBuffer();
+      const base64 = Buffer.from(new Uint8Array(arrayBuffer)).toString('base64');
+      const mime =
+        file.type ||
+        (lower.endsWith('.png')
+          ? 'image/png'
+          : lower.endsWith('.webp')
+          ? 'image/webp'
+          : 'image/jpeg');
+      const ocr = await extractWithGeminiOCR(base64, mime);
+      if (!ocr.text) {
+        return NextResponse.json(
+          { error: ocr.error || 'Could not read text from image.' },
+          { status: 422 }
+        );
+      }
+      extracted = ocr.text;
+      extractionMethod = 'gemini-ocr';
     }
 
     const cleaned = extracted.replace(/\s+/g, ' ').trim();
@@ -50,6 +183,7 @@ export async function POST(req: NextRequest) {
       fileName,
       charCount: Math.min(cleaned.length, MAX_CHARS),
       truncated,
+      method: extractionMethod,
       text: cleaned.slice(0, MAX_CHARS),
     });
   } catch (err) {
