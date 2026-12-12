@@ -1,18 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getExamBySlug } from '@/lib/exams';
 import { evaluateExamTranscript } from '@/lib/ai/gemini';
 import { TranscriptTurn } from '@/lib/exams/types';
 import {
   createAdminSupabaseClient,
   createServerSupabaseClient,
 } from '@/lib/supabase/server';
+import { checkRateLimit } from '@/lib/security/guard';
+import { resolveExamPack } from '@/lib/panels/resolve';
 
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   try {
+    const rateErr = checkRateLimit(req, 'exam-eval', 30, 15 * 60 * 1000);
+    if (rateErr) return rateErr;
+
     const body = (await req.json()) as {
       examSlug?: string;
+      panelId?: string;
       scenarioId?: string;
       mode?: 'diagnostic' | 'full';
       durationSeconds?: number;
@@ -20,26 +25,31 @@ export async function POST(req: NextRequest) {
       documentContext?: string;
     };
 
-    if (!body.examSlug) {
+    if (!body.examSlug && !body.panelId) {
       return NextResponse.json(
-        { error: 'examSlug is required.' },
+        { error: 'examSlug or panelId is required.' },
         { status: 400 }
       );
     }
 
-    const exam = getExamBySlug(body.examSlug);
-    if (!exam) {
+    const resolved = await resolveExamPack(body.examSlug, body.panelId);
+    if (!resolved) {
       return NextResponse.json({ error: 'Exam not found.' }, { status: 404 });
     }
 
+    const { exam, panelDocumentContext } = resolved;
     const scenario =
       exam.scenarios.find((s) => s.id === body.scenarioId) || exam.scenarios[0];
+
+    const combinedDoc = [panelDocumentContext, body.documentContext]
+      .filter(Boolean)
+      .join('\n\n');
 
     const evaluation = await evaluateExamTranscript(
       exam,
       scenario,
       body.transcript || [],
-      body.documentContext
+      combinedDoc || undefined
     );
 
     // If user is authenticated in Supabase, persist attempt & deduct 1 credit server-side

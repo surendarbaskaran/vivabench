@@ -4,6 +4,7 @@ import { Outfit, Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import PageViewTracker from '@/components/PageViewTracker';
 
 const outfit = Outfit({
   subsets: ['latin'],
@@ -42,6 +43,7 @@ export default function RootLayout({
       <body>
         <Suspense fallback={<header className="site-header" style={{ height: 68 }} />}>
           <Navbar />
+          <PageViewTracker />
         </Suspense>
         <main>{children}</main>
         <Footer />

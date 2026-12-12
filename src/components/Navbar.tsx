@@ -51,6 +51,18 @@ export default function Navbar() {
             Exam Tracks
           </Link>
           <Link
+            href="/studio"
+            className={`nav-link ${pathname === '/studio' ? 'active' : ''}`}
+          >
+            Persona Studio
+          </Link>
+          <Link
+            href="/evaluator"
+            className={`nav-link ${pathname === '/evaluator' ? 'active' : ''}`}
+          >
+            Evaluator
+          </Link>
+          <Link
             href="/dashboard"
             className={`nav-link ${pathname === '/dashboard' ? 'active' : ''}`}
           >

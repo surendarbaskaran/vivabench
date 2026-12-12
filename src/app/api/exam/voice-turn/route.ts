@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getExamBySlug } from '@/lib/exams';
 import { generateExaminerVoiceTurn } from '@/lib/ai/gemini';
 import { TranscriptTurn } from '@/lib/exams/types';
+import { checkServerCredits } from '@/lib/security/guard';
+import { resolveExamPack } from '@/lib/panels/resolve';
 
 export const maxDuration = 60;
 
@@ -29,14 +30,15 @@ export async function POST(req: NextRequest) {
     const formData = await req.formData();
     const audioFile = formData.get('audio');
     const examSlug = String(formData.get('examSlug') || '');
+    const panelId = String(formData.get('panelId') || '');
     const scenarioId = String(formData.get('scenarioId') || '');
     const phaseId = String(formData.get('phaseId') || '');
     const documentContext = String(formData.get('documentContext') || '');
     const transcriptRaw = String(formData.get('transcript') || '[]');
 
-    if (!examSlug || !audioFile || !(audioFile instanceof File)) {
+    if ((!examSlug && !panelId) || !audioFile || !(audioFile instanceof File)) {
       return NextResponse.json(
-        { error: 'examSlug and audio recording are required.' },
+        { error: 'examSlug (or panelId) and audio recording are required.' },
         { status: 400 }
       );
     }
@@ -48,11 +50,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const exam = getExamBySlug(examSlug);
-    if (!exam) {
+    const resolved = await resolveExamPack(examSlug, panelId || undefined);
+    if (!resolved) {
       return NextResponse.json({ error: 'Exam not found.' }, { status: 404 });
     }
 
+    const guardRes = await checkServerCredits(req, {
+      isAssessmentSession: resolved.isAssessmentSession,
+    });
+    if (guardRes) return guardRes;
+
+    const { exam, panelDocumentContext } = resolved;
     const scenario =
       exam.scenarios.find((s) => s.id === scenarioId) || exam.scenarios[0];
     const phase =
@@ -68,6 +76,9 @@ export async function POST(req: NextRequest) {
     const arrayBuffer = await audioFile.arrayBuffer();
     const audioBase64 = Buffer.from(new Uint8Array(arrayBuffer)).toString('base64');
     const audioMimeType = normalizeAudioMime(audioFile.type, audioFile.name);
+    const combinedDoc = [panelDocumentContext, documentContext.trim()]
+      .filter(Boolean)
+      .join('\n\n');
 
     const result = await generateExaminerVoiceTurn({
       exam,
@@ -76,7 +87,7 @@ export async function POST(req: NextRequest) {
       transcript,
       audioBase64,
       audioMimeType,
-      documentContext: documentContext.trim() || undefined,
+      documentContext: combinedDoc || undefined,
     });
 
     return NextResponse.json(result);

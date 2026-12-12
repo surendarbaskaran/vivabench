@@ -16,13 +16,13 @@ export default function Footer() {
               <span>VivaBench</span>
             </Link>
             <p style={{ marginTop: 8, maxWidth: 420, fontSize: '0.84rem' }}>
-              Independent AI voice simulator for high-stakes oral examinations. Not affiliated with
+              Independent AI voice simulator &amp; oral evaluation platform. Not affiliated with
               Goethe-Institut, GMC, IHK, or regional ministries.
             </p>
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18 }}>
-            {exams.map((exam) => (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+            {exams.slice(0, 5).map((exam) => (
               <Link
                 key={exam.slug}
                 href={`/exams/${exam.slug}`}
@@ -40,14 +40,17 @@ export default function Footer() {
           style={{
             paddingTop: 18,
             borderTop: '1px solid var(--border)',
-            fontSize: '0.8rem',
+            fontSize: '0.82rem',
             color: 'var(--text-muted)',
           }}
         >
-          <span>© 2026 VivaBench. Built for oral exam mastery.</span>
-          <div style={{ display: 'flex', gap: 18 }}>
+          <span>© 2026 VivaBench. Built for oral exam mastery &amp; candidate evaluation.</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18 }}>
+            <Link href="/studio">Persona Studio</Link>
+            <Link href="/evaluator">Evaluator Hub</Link>
             <Link href="/pricing">Pricing</Link>
-            <Link href="/dashboard">Dashboard</Link>
+            <Link href="/privacy">Privacy Notice</Link>
+            <Link href="/consent">Voice &amp; AI Consent</Link>
           </div>
         </div>
       </div>

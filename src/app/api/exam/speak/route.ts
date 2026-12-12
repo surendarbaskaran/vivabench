@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkRateLimit } from '@/lib/security/guard';
 
 export const maxDuration = 60;
 
@@ -45,6 +46,9 @@ function pickGeminiVoice(voiceHint?: string): string {
 
 export async function POST(req: NextRequest) {
   try {
+    const rateErr = checkRateLimit(req, 'exam-tts', 60, 15 * 60 * 1000);
+    if (rateErr) return rateErr;
+
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return NextResponse.json(

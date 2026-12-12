@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { extractText } from 'unpdf';
+import mammoth from 'mammoth';
 
 export const maxDuration = 60;
 
@@ -16,7 +17,7 @@ async function extractWithGeminiOCR(
     return {
       text: null,
       error:
-        'This PDF appears to be scanned/image-based (no embedded text). Add GEMINI_API_KEY in Vercel Environment Variables to enable automatic Gemini OCR.',
+        'This file appears to be scanned/image-based (no embedded text). Add GEMINI_API_KEY in Vercel Environment Variables to enable automatic Gemini OCR.',
     };
   }
 
@@ -92,7 +93,10 @@ export async function POST(req: NextRequest) {
 
     if (!file || !(file instanceof File)) {
       return NextResponse.json(
-        { error: 'Please upload a PDF, image (PNG/JPG/WEBP), TXT, or Markdown file.' },
+        {
+          error:
+            'Please upload a PDF (.pdf), Word (.docx), Text (.txt/.md), or Image (.png/.jpg/.webp) file.',
+        },
         { status: 400 }
       );
     }
@@ -108,7 +112,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            'File exceeds the 4 MB upload limit. Please compress your PDF or paste the key sections below.',
+            'File exceeds the 4 MB upload limit. Please compress your file or paste the key sections below.',
         },
         { status: 413 }
       );
@@ -117,9 +121,14 @@ export async function POST(req: NextRequest) {
     const fileName = file.name || 'document';
     const lower = fileName.toLowerCase();
     let extracted = '';
-    let extractionMethod: 'text' | 'unpdf' | 'gemini-ocr' = 'text';
+    let extractionMethod: 'text' | 'docx' | 'unpdf' | 'gemini-ocr' = 'text';
 
     const isPdf = lower.endsWith('.pdf') || file.type === 'application/pdf';
+    const isDocx =
+      lower.endsWith('.docx') ||
+      file.type ===
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    const isLegacyDoc = lower.endsWith('.doc') && !isDocx;
     const isImage =
       lower.endsWith('.png') ||
       lower.endsWith('.jpg') ||
@@ -131,9 +140,22 @@ export async function POST(req: NextRequest) {
       lower.endsWith('.md') ||
       file.type.startsWith('text/');
 
-    if (!isPdf && !isImage && !isText) {
+    if (isLegacyDoc) {
       return NextResponse.json(
-        { error: 'Unsupported file type. Upload a .pdf, .png, .jpg, .webp, .txt, or .md file.' },
+        {
+          error:
+            'Legacy .doc format is not supported directly. Please save as .docx or .pdf and upload again.',
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!isPdf && !isDocx && !isImage && !isText) {
+      return NextResponse.json(
+        {
+          error:
+            'Unsupported file type. Upload a .pdf, .docx (Word), .txt, .md, or image (.png/.jpg/.webp).',
+        },
         { status: 400 }
       );
     }
@@ -141,13 +163,17 @@ export async function POST(req: NextRequest) {
     if (isText) {
       extracted = await file.text();
       extractionMethod = 'text';
+    } else if (isDocx) {
+      const arrayBuffer = await file.arrayBuffer();
+      const buffer = Buffer.from(new Uint8Array(arrayBuffer));
+      const result = await mammoth.extractRawText({ buffer });
+      extracted = result.value || '';
+      extractionMethod = 'docx';
     } else if (isPdf) {
       const arrayBuffer = await file.arrayBuffer();
-      // Preserve an immutable copy BEFORE passing a clone to unpdf (PDF.js may detach the buffer!)
       const rawBuffer = Buffer.from(new Uint8Array(arrayBuffer));
       const base64Pdf = rawBuffer.toString('base64');
 
-      // 1. Fast path: try embedded PDF text layer via unpdf on a separate copy
       try {
         const unpdfCopy = new Uint8Array(rawBuffer.length);
         unpdfCopy.set(rawBuffer);
@@ -158,7 +184,6 @@ export async function POST(req: NextRequest) {
         extracted = '';
       }
 
-      // 2. OCR fallback for scanned / image-based PDFs via Gemini Multimodal
       const cleanedFast = extracted.replace(/\s+/g, ' ').trim();
       if (cleanedFast.length < 40) {
         const ocr = await extractWithGeminiOCR(base64Pdf, 'application/pdf');

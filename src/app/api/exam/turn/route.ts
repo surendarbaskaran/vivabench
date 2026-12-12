@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getExamBySlug } from '@/lib/exams';
 import { generateExaminerTurn } from '@/lib/ai/gemini';
 import { TranscriptTurn } from '@/lib/exams/types';
+import { checkServerCredits } from '@/lib/security/guard';
+import { resolveExamPack } from '@/lib/panels/resolve';
 
 export const maxDuration = 60;
 
@@ -9,6 +10,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as {
       examSlug?: string;
+      panelId?: string;
       scenarioId?: string;
       phaseId?: string;
       transcript?: TranscriptTurn[];
@@ -16,22 +18,32 @@ export async function POST(req: NextRequest) {
       documentContext?: string;
     };
 
-    if (!body.examSlug || !body.candidateMessage?.trim()) {
+    if ((!body.examSlug && !body.panelId) || !body.candidateMessage?.trim()) {
       return NextResponse.json(
-        { error: 'examSlug and candidateMessage are required.' },
+        { error: 'examSlug (or panelId) and candidateMessage are required.' },
         { status: 400 }
       );
     }
 
-    const exam = getExamBySlug(body.examSlug);
-    if (!exam) {
+    const resolved = await resolveExamPack(body.examSlug, body.panelId);
+    if (!resolved) {
       return NextResponse.json({ error: 'Exam not found.' }, { status: 404 });
     }
 
+    const guardRes = await checkServerCredits(req, {
+      isAssessmentSession: resolved.isAssessmentSession,
+    });
+    if (guardRes) return guardRes;
+
+    const { exam, panelDocumentContext } = resolved;
     const scenario =
       exam.scenarios.find((s) => s.id === body.scenarioId) || exam.scenarios[0];
     const phase =
       exam.phases.find((p) => p.id === body.phaseId) || exam.phases[0];
+
+    const combinedDoc = [panelDocumentContext, body.documentContext]
+      .filter(Boolean)
+      .join('\n\n');
 
     const result = await generateExaminerTurn({
       exam,
@@ -39,7 +51,7 @@ export async function POST(req: NextRequest) {
       phase,
       transcript: body.transcript || [],
       candidateMessage: body.candidateMessage.trim(),
-      documentContext: body.documentContext,
+      documentContext: combinedDoc || undefined,
     });
 
     return NextResponse.json(result);
