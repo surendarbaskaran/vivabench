@@ -1,10 +1,11 @@
 import { Suspense } from 'react';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Outfit, Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import PageViewTracker from '@/components/PageViewTracker';
+import PwaRegister from '@/components/PwaRegister';
 
 const outfit = Outfit({
   subsets: ['latin'],
@@ -24,10 +25,26 @@ const jetbrains = JetBrains_Mono({
   variable: '--font-mono',
 });
 
+export const viewport: Viewport = {
+  themeColor: '#0f4c3a',
+  width: 'device-width',
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
   title: 'VivaBench — AI Voice Simulator for PhD Vivas, Oral Exams & Interviews',
   description:
     'Practice PhD/Master’s thesis defenses, research vivas, custom job interviews, Goethe B1/B2, PLAB 2 OSCE, German Medical FSP, IHK Fachgespräch, and Spain Oposiciones with an AI examiner panel and official rubric grading.',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'VivaBench',
+  },
+  icons: {
+    icon: '/icons/icon-192.png',
+    apple: '/icons/apple-touch-icon.png',
+  },
 };
 
 export default function RootLayout({
@@ -41,6 +58,7 @@ export default function RootLayout({
       className={`${outfit.variable} ${inter.variable} ${jetbrains.variable}`}
     >
       <body>
+        <PwaRegister />
         <Suspense fallback={<header className="site-header" style={{ height: 68 }} />}>
           <Navbar />
           <PageViewTracker />
