@@ -93,9 +93,9 @@ export default function ExamRoom({
   );
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speakingLevel, setSpeakingLevel] = useState(0);
-  const [voiceEngineLabel, setVoiceEngineLabel] = useState<'Gemini Native Voice' | 'Browser Voice'>(
-    'Gemini Native Voice'
-  );
+  const [voiceEngineLabel, setVoiceEngineLabel] = useState<
+    'Groq Orpheus Voice' | 'Gemini Native Voice' | 'Browser Voice'
+  >('Groq Orpheus Voice');
 
   const [isSending, setIsSending] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
@@ -166,7 +166,11 @@ export default function ExamRoom({
         },
       }).then((engine) => {
         setVoiceEngineLabel(
-          engine === 'gemini' ? 'Gemini Native Voice' : 'Browser Voice'
+          engine === 'groq'
+            ? 'Groq Orpheus Voice'
+            : engine === 'gemini'
+            ? 'Gemini Native Voice'
+            : 'Browser Voice'
         );
       });
     },

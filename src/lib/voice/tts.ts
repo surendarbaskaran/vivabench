@@ -167,9 +167,10 @@ export function speakWithBrowserTTS(options: SpeakOptions) {
 
 export async function speakWithGeminiOrFallback(
   options: SpeakOptions
-): Promise<'gemini' | 'browser'> {
+): Promise<'groq' | 'gemini' | 'browser'> {
   const {
     text,
+    locale,
     voiceHint = 'female',
     preferGeminiTTS = true,
     onStart,
@@ -191,7 +192,7 @@ export async function speakWithGeminiOrFallback(
     const res = await fetch('/api/exam/speak', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, voiceHint }),
+      body: JSON.stringify({ text, voiceHint, locale }),
       signal: controller.signal,
     });
 
@@ -199,6 +200,9 @@ export async function speakWithGeminiOrFallback(
       speakWithBrowserTTS(options);
       return 'browser';
     }
+
+    const providerHeader = res.headers.get('X-TTS-Provider');
+    const provider: 'groq' | 'gemini' = providerHeader === 'groq' ? 'groq' : 'gemini';
 
     const blob = await res.blob();
     if (controller.signal.aborted || blob.size < 100) {
@@ -231,10 +235,10 @@ export async function speakWithGeminiOrFallback(
     };
 
     await audio.play();
-    return 'gemini';
+    return provider;
   } catch (err) {
     if ((err as { name?: string })?.name === 'AbortError') {
-      return 'gemini';
+      return 'groq';
     }
     speakWithBrowserTTS(options);
     return 'browser';
