@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, CheckCircle2, Clock, Mic, Play } from 'lucide-react';
 import { getAllExams, getExamBySlug } from '@/lib/exams';
+import GeoOneTimePrice from '@/components/GeoOneTimePrice';
 
 interface ExamPageProps {
   params: Promise<{ slug: string }>;
@@ -214,8 +215,8 @@ export default async function ExamDetailPage({ params }: ExamPageProps) {
                 rubric score card
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <CheckCircle2 size={15} color="var(--accent)" /> Exam Pass from €
-                {exam.passPassPriceEur} one-time
+                <CheckCircle2 size={15} color="var(--accent)" /> Full Purchase from{' '}
+                <GeoOneTimePrice /> one-time (2 free mocks included)
               </div>
             </div>
           </aside>

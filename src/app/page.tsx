@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Check, FileUp, Mic, ShieldCheck, Sparkles } from 'lucide-react';
 import { getAllExams } from '@/lib/exams';
 import ExamCatalog from '@/components/ExamCatalog';
+import PricingSection from '@/components/PricingSection';
 
 export default function HomePage() {
   const exams = getAllExams();
@@ -163,93 +164,7 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="pricing-grid">
-            <div className="card pricing-card">
-              <div>
-                <span className="tag">Starter</span>
-                <div className="price-amount">
-                  €0 <span className="price-period">/ free diagnostic</span>
-                </div>
-                <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                  Test the voice examiner panel and rubric grading before spending a cent.
-                </p>
-              </div>
-              <ul className="feature-list">
-                <li>
-                  <Check size={16} color="var(--accent)" /> 2 free diagnostic voice simulations
-                </li>
-                <li>
-                  <Check size={16} color="var(--accent)" /> PDF thesis / resume upload supported
-                </li>
-                <li>
-                  <Check size={16} color="var(--accent)" /> Instant pass/fail score forecast
-                </li>
-              </ul>
-              <Link
-                href="/simulate/phd-thesis-viva?mode=diagnostic"
-                className="btn btn-secondary"
-              >
-                Start Free Diagnostic
-              </Link>
-            </div>
-
-            <div className="card pricing-card featured">
-              <div>
-                <span className="tag tag-accent">
-                  <Sparkles size={12} /> Most Popular · One-Time
-                </span>
-                <div className="price-amount">
-                  €29 <span className="price-period">one-time pass</span>
-                </div>
-                <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                  Built for candidates with an upcoming viva or exam date. No recurring billing.
-                </p>
-              </div>
-              <ul className="feature-list">
-                <li>
-                  <Check size={16} color="var(--accent)" /> 15 full timed mocks (any scenario or PDF)
-                </li>
-                <li>
-                  <Check size={16} color="var(--accent)" /> Complete official-rubric breakdown
-                </li>
-                <li>
-                  <Check size={16} color="var(--accent)" /> A+ model answers &amp; weak-area drills
-                </li>
-                <li>
-                  <Check size={16} color="var(--accent)" /> Saved transcripts &amp; progress tracking
-                </li>
-              </ul>
-              <Link href="/pricing?plan=exam-pass" className="btn btn-primary">
-                Get Exam Pass
-              </Link>
-            </div>
-
-            <div className="card pricing-card">
-              <div>
-                <span className="tag">Pro Monthly</span>
-                <div className="price-amount">
-                  €19 <span className="price-period">/ month</span>
-                </div>
-                <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                  Unlimited rehearsals across all 8 tracks and every new exam pack we add.
-                </p>
-              </div>
-              <ul className="feature-list">
-                <li>
-                  <Check size={16} color="var(--accent)" /> Unlimited full mock simulations
-                </li>
-                <li>
-                  <Check size={16} color="var(--accent)" /> PhD Viva, Research, Interviews, Goethe, PLAB 2, FSP, IHK &amp; Oposiciones
-                </li>
-                <li>
-                  <Check size={16} color="var(--accent)" /> Cancel anytime in one click
-                </li>
-              </ul>
-              <Link href="/pricing?plan=pro-monthly" className="btn btn-secondary">
-                Choose Pro Monthly
-              </Link>
-            </div>
-          </div>
+          <PricingSection compact />
         </div>
       </section>
     </>
