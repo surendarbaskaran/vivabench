@@ -189,34 +189,14 @@ export default function ExamRoom({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 4 * 1024 * 1024) {
-      setUploadStatus(
-        'File is over 4 MB. Please upload a smaller PDF/image (under 4 MB) or paste the key sections below.'
-      );
-      return;
-    }
-
     setIsUploading(true);
-    setUploadStatus(
-      'Reading document (PDF, Word .docx, TXT, or Image with Gemini OCR)...'
-    );
+    setUploadStatus('Reading document (up to 20 MB — PDF, Word .docx, TXT, or Image)...');
 
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const res = await fetch('/api/exam/extract-doc', {
-        method: 'POST',
-        body: formData,
-      });
-      const data = (await res.json()) as {
-        fileName?: string;
-        charCount?: number;
-        method?: 'text' | 'unpdf' | 'mammoth-docx' | 'gemini-ocr';
-        text?: string;
-        error?: string;
-      };
+      const { uploadAndExtractDocument } = await import('@/lib/uploadDocument');
+      const data = await uploadAndExtractDocument(file, (msg) => setUploadStatus(msg));
 
-      if (!res.ok || !data.text) {
+      if (!data.text) {
         setUploadStatus(data.error || 'Could not extract text. Please paste it below.');
       } else {
         setDocumentContext(data.text);
@@ -224,7 +204,7 @@ export default function ExamRoom({
         const methodNote =
           data.method === 'gemini-ocr'
             ? ' via Gemini OCR'
-            : data.method === 'mammoth-docx'
+            : data.method === 'docx'
             ? ' via Word parser'
             : '';
         setUploadStatus(
@@ -232,7 +212,7 @@ export default function ExamRoom({
         );
         trackEvent('doc_uploaded', {
           examSlug: exam.slug,
-          metadata: { method: data.method, charCount: data.charCount },
+          metadata: { method: data.method, charCount: data.charCount, fileSize: file.size },
         });
       }
     } catch {
@@ -771,7 +751,7 @@ export default function ExamRoom({
                     {exam.documentPromptLabel || 'Upload Document (PDF / Word .docx / TXT / Image)'}
                   </strong>
                   <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                    Supports PDFs, Word (.docx), plain text (.txt/.md), scanned PDFs &amp; photos (via Gemini OCR), or pasted text.
+                    Supports PDFs, Word (.docx), plain text (.txt/.md), scanned PDFs &amp; photos (via Gemini OCR) up to 20 MB, or pasted text.
                   </span>
                 </div>
                 <label

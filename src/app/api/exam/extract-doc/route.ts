@@ -1,16 +1,49 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { extractText } from 'unpdf';
 import mammoth from 'mammoth';
+import { createAdminSupabaseClient } from '@/lib/supabase/server';
 
 export const maxDuration = 60;
 
 const MAX_CHARS = 12000;
-const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB (safe under Vercel 4.5 MB payload limit)
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB
+const INLINE_OCR_LIMIT_BYTES = 12 * 1024 * 1024; // Use Gemini Files API above 12 MB raw
+const TEMP_BUCKET = 'vivabench-temp-docs';
 const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
+async function uploadToGeminiFilesApi(
+  apiKey: string,
+  rawBuffer: Buffer,
+  mimeType: string,
+  displayName: string
+): Promise<{ fileUri?: string; error?: string }> {
+  const uploadUrl = `https://generativelanguage.googleapis.com/upload/v1beta/files?uploadType=media`;
+  const res = await fetch(uploadUrl, {
+    method: 'POST',
+    headers: {
+      'x-goog-api-key': apiKey,
+      'Content-Type': mimeType,
+      'X-Goog-Upload-File-Name': displayName,
+    },
+    body: new Uint8Array(rawBuffer),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    return { error: `Gemini File upload failed (${res.status}). ${errText.slice(0, 140)}` };
+  }
+
+  const data = (await res.json()) as { file?: { uri?: string } };
+  if (!data.file?.uri) {
+    return { error: 'Gemini File upload returned no URI.' };
+  }
+  return { fileUri: data.file.uri };
+}
+
 async function extractWithGeminiOCR(
-  base64Data: string,
-  mimeType: string
+  rawBuffer: Buffer,
+  mimeType: string,
+  fileName: string
 ): Promise<{ text: string | null; error?: string }> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -21,7 +54,7 @@ async function extractWithGeminiOCR(
     };
   }
 
-  if (!base64Data || base64Data.length < 16) {
+  if (!rawBuffer || rawBuffer.length < 16) {
     return {
       text: null,
       error: 'Uploaded file appears to be empty (0 bytes).',
@@ -33,6 +66,27 @@ async function extractWithGeminiOCR(
   )}:generateContent`;
 
   try {
+    let mediaPart: Record<string, unknown>;
+    if (rawBuffer.length > INLINE_OCR_LIMIT_BYTES) {
+      const uploaded = await uploadToGeminiFilesApi(apiKey, rawBuffer, mimeType, fileName);
+      if (!uploaded.fileUri) {
+        return { text: null, error: uploaded.error || 'Gemini file upload failed.' };
+      }
+      mediaPart = {
+        fileData: {
+          mimeType,
+          fileUri: uploaded.fileUri,
+        },
+      };
+    } else {
+      mediaPart = {
+        inlineData: {
+          mimeType,
+          data: rawBuffer.toString('base64'),
+        },
+      };
+    }
+
     const res = await fetch(url, {
       method: 'POST',
       headers: {
@@ -44,12 +98,7 @@ async function extractWithGeminiOCR(
           {
             role: 'user',
             parts: [
-              {
-                inlineData: {
-                  mimeType,
-                  data: base64Data,
-                },
-              },
+              mediaPart,
               {
                 text: 'Perform accurate OCR and extract all readable text from this document (preserving headings, abstract, methodology, metrics, experience, and key claims). Output plain text only, without markdown code fences or extra commentary.',
               },
@@ -58,6 +107,7 @@ async function extractWithGeminiOCR(
         ],
         generationConfig: {
           temperature: 0.1,
+          thinkingConfig: { thinkingBudget: 0 },
         },
       }),
     });
@@ -71,10 +121,13 @@ async function extractWithGeminiOCR(
     }
 
     const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      candidates?: Array<{
+        content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+      }>;
     };
     const textPart = data.candidates?.[0]?.content?.parts
-      ?.map((p) => p.text || '')
+      ?.filter((p) => !p.thought)
+      .map((p) => p.text || '')
       .join('\n')
       .trim();
     return textPart
@@ -87,46 +140,99 @@ async function extractWithGeminiOCR(
 }
 
 export async function POST(req: NextRequest) {
-  try {
-    const formData = await req.formData();
-    const file = formData.get('file');
+  let cleanupStoragePath: string | null = null;
+  const admin = createAdminSupabaseClient();
 
-    if (!file || !(file instanceof File)) {
-      return NextResponse.json(
-        {
-          error:
-            'Please upload a PDF (.pdf), Word (.docx), Text (.txt/.md), or Image (.png/.jpg/.webp) file.',
-        },
-        { status: 400 }
-      );
+  try {
+    let rawBuffer: Buffer;
+    let fileName = 'document';
+    let fileType = '';
+
+    const contentType = req.headers.get('content-type') || '';
+
+    if (contentType.includes('application/json')) {
+      const body = (await req.json()) as {
+        storagePath?: string;
+        fileName?: string;
+        fileType?: string;
+      };
+
+      if (!body.storagePath || !body.storagePath.startsWith('tmp/')) {
+        return NextResponse.json(
+          { error: 'Invalid storagePath for large file extraction.' },
+          { status: 400 }
+        );
+      }
+
+      if (!admin) {
+        return NextResponse.json(
+          { error: 'Cloud storage is not configured on the server.' },
+          { status: 503 }
+        );
+      }
+
+      cleanupStoragePath = body.storagePath;
+      fileName = body.fileName || 'document';
+      fileType = body.fileType || '';
+
+      const { data: blob, error: dlErr } = await admin.storage
+        .from(TEMP_BUCKET)
+        .download(body.storagePath);
+
+      if (dlErr || !blob) {
+        return NextResponse.json(
+          { error: 'Could not retrieve uploaded file for parsing. Please retry.' },
+          { status: 404 }
+        );
+      }
+
+      const arrayBuffer = await blob.arrayBuffer();
+      rawBuffer = Buffer.from(new Uint8Array(arrayBuffer));
+    } else {
+      const formData = await req.formData();
+      const file = formData.get('file');
+
+      if (!file || !(file instanceof File)) {
+        return NextResponse.json(
+          {
+            error:
+              'Please upload a PDF (.pdf), Word (.docx), Text (.txt/.md), or Image (.png/.jpg/.webp) file.',
+          },
+          { status: 400 }
+        );
+      }
+
+      fileName = file.name || 'document';
+      fileType = file.type || '';
+      const arrayBuffer = await file.arrayBuffer();
+      rawBuffer = Buffer.from(new Uint8Array(arrayBuffer));
     }
 
-    if (file.size === 0) {
+    if (rawBuffer.length === 0) {
       return NextResponse.json(
         { error: 'The selected file is empty (0 bytes).' },
         { status: 400 }
       );
     }
 
-    if (file.size > MAX_UPLOAD_BYTES) {
+    if (rawBuffer.length > MAX_UPLOAD_BYTES) {
       return NextResponse.json(
         {
           error:
-            'File exceeds the 4 MB upload limit. Please compress your file or paste the key sections below.',
+            'File exceeds the 20 MB upload limit. Please compress your file or paste the key sections below.',
         },
         { status: 413 }
       );
     }
 
-    const fileName = file.name || 'document';
     const lower = fileName.toLowerCase();
     let extracted = '';
     let extractionMethod: 'text' | 'docx' | 'unpdf' | 'gemini-ocr' = 'text';
 
-    const isPdf = lower.endsWith('.pdf') || file.type === 'application/pdf';
+    const isPdf = lower.endsWith('.pdf') || fileType === 'application/pdf';
     const isDocx =
       lower.endsWith('.docx') ||
-      file.type ===
+      fileType ===
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     const isLegacyDoc = lower.endsWith('.doc') && !isDocx;
     const isImage =
@@ -134,11 +240,11 @@ export async function POST(req: NextRequest) {
       lower.endsWith('.jpg') ||
       lower.endsWith('.jpeg') ||
       lower.endsWith('.webp') ||
-      file.type.startsWith('image/');
+      fileType.startsWith('image/');
     const isText =
       lower.endsWith('.txt') ||
       lower.endsWith('.md') ||
-      file.type.startsWith('text/');
+      fileType.startsWith('text/');
 
     if (isLegacyDoc) {
       return NextResponse.json(
@@ -161,19 +267,13 @@ export async function POST(req: NextRequest) {
     }
 
     if (isText) {
-      extracted = await file.text();
+      extracted = rawBuffer.toString('utf8');
       extractionMethod = 'text';
     } else if (isDocx) {
-      const arrayBuffer = await file.arrayBuffer();
-      const buffer = Buffer.from(new Uint8Array(arrayBuffer));
-      const result = await mammoth.extractRawText({ buffer });
+      const result = await mammoth.extractRawText({ buffer: rawBuffer });
       extracted = result.value || '';
       extractionMethod = 'docx';
     } else if (isPdf) {
-      const arrayBuffer = await file.arrayBuffer();
-      const rawBuffer = Buffer.from(new Uint8Array(arrayBuffer));
-      const base64Pdf = rawBuffer.toString('base64');
-
       try {
         const unpdfCopy = new Uint8Array(rawBuffer.length);
         unpdfCopy.set(rawBuffer);
@@ -186,7 +286,7 @@ export async function POST(req: NextRequest) {
 
       const cleanedFast = extracted.replace(/\s+/g, ' ').trim();
       if (cleanedFast.length < 40) {
-        const ocr = await extractWithGeminiOCR(base64Pdf, 'application/pdf');
+        const ocr = await extractWithGeminiOCR(rawBuffer, 'application/pdf', fileName);
         if (ocr.text) {
           extracted = ocr.text;
           extractionMethod = 'gemini-ocr';
@@ -202,17 +302,15 @@ export async function POST(req: NextRequest) {
         }
       }
     } else if (isImage) {
-      const arrayBuffer = await file.arrayBuffer();
-      const base64 = Buffer.from(new Uint8Array(arrayBuffer)).toString('base64');
       const mime =
-        file.type && file.type.startsWith('image/')
-          ? file.type
+        fileType && fileType.startsWith('image/')
+          ? fileType
           : lower.endsWith('.png')
           ? 'image/png'
           : lower.endsWith('.webp')
           ? 'image/webp'
           : 'image/jpeg';
-      const ocr = await extractWithGeminiOCR(base64, mime);
+      const ocr = await extractWithGeminiOCR(rawBuffer, mime, fileName);
       if (!ocr.text) {
         return NextResponse.json(
           { error: ocr.error || 'Could not read text from image.' },
@@ -245,5 +343,9 @@ export async function POST(req: NextRequest) {
       { error: 'Failed to parse document. Try pasting the text directly.' },
       { status: 500 }
     );
+  } finally {
+    if (cleanupStoragePath && admin) {
+      void admin.storage.from(TEMP_BUCKET).remove([cleanupStoragePath]);
+    }
   }
 }

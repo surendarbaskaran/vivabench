@@ -181,24 +181,13 @@ export default function PersonaStudioPage() {
   const handleDocUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 4 * 1024 * 1024) {
-      setUploadStatus('File exceeds 4 MB limit. Please upload a smaller PDF/Word/TXT file.');
-      return;
-    }
 
     setIsUploading(true);
-    setUploadStatus('Extracting text from document...');
+    setUploadStatus('Reading document (up to 20 MB)...');
     try {
-      const fd = new FormData();
-      fd.append('file', file);
-      const res = await fetch('/api/exam/extract-doc', { method: 'POST', body: fd });
-      const data = (await res.json()) as {
-        fileName?: string;
-        charCount?: number;
-        text?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.text) {
+      const { uploadAndExtractDocument } = await import('@/lib/uploadDocument');
+      const data = await uploadAndExtractDocument(file, (msg) => setUploadStatus(msg));
+      if (!data.text) {
         setUploadStatus(data.error || 'Could not read document.');
       } else {
         setDocumentContext(data.text);
@@ -207,7 +196,7 @@ export default function PersonaStudioPage() {
         );
         trackEvent('doc_uploaded', {
           examSlug: 'persona-studio',
-          metadata: { charCount: data.charCount },
+          metadata: { charCount: data.charCount, fileSize: file.size },
         });
       }
     } catch {
@@ -501,7 +490,7 @@ export default function PersonaStudioPage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             <div>
               <h2 style={{ fontSize: '1.1rem', fontWeight: 700 }}>
-                2. Reference Document (Optional — PDF, Word .docx, TXT, Image)
+                2. Reference Document (Optional — PDF, Word .docx, TXT, Image · up to 20 MB)
               </h2>
               <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
                 Upload a job description, rubric, thesis abstract, or SOP so every examiner questions directly from it.
