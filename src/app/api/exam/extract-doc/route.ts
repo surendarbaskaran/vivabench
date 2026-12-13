@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { extractText } from 'unpdf';
 import mammoth from 'mammoth';
 import { createAdminSupabaseClient } from '@/lib/supabase/server';
+import { checkRateLimit } from '@/lib/security/guard';
 
 export const maxDuration = 60;
 
@@ -140,6 +141,9 @@ async function extractWithGeminiOCR(
 }
 
 export async function POST(req: NextRequest) {
+  const rateErr = checkRateLimit(req, 'doc-extract', 25, 15 * 60 * 1000);
+  if (rateErr) return rateErr;
+
   let cleanupStoragePath: string | null = null;
   const admin = createAdminSupabaseClient();
 

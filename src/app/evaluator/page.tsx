@@ -142,7 +142,7 @@ export default function EvaluatorDashboardPage() {
             rubric scores, and monitor user behaviour funnels.
           </p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <Link href="/login" className="btn btn-primary">
+            <Link href="/login?next=/evaluator" className="btn btn-primary">
               Sign In
             </Link>
             <Link href="/studio" className="btn btn-secondary">

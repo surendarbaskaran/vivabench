@@ -21,7 +21,7 @@ import {
   SavedAttempt,
   TranscriptTurn,
 } from '@/lib/exams/types';
-import { consumeCredit, getUserPlan, saveAttempt } from '@/lib/storage';
+import { consumeCredit, getUserPlan, saveAttempt, setUserPlan } from '@/lib/storage';
 import {
   speakWithGeminiOrFallback,
   stopSpeaking,
@@ -119,12 +119,45 @@ export default function ExamRoom({
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
 
+  const finishAndGradeRef = useRef<() => Promise<void>>(async () => {});
+
   useEffect(() => {
-    const plan = getUserPlan();
-    setCreditsLeft(plan.creditsRemaining);
-    setPlanType(plan.planType);
+    let active = true;
+    void fetch('/api/user/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (data: {
+          authenticated?: boolean;
+          profile?: {
+            plan_type: 'free' | 'exam-pass' | 'pro-monthly';
+            credits_remaining: number;
+          };
+        } | null) => {
+          if (!active) return;
+          if (data?.authenticated && data.profile) {
+            setCreditsLeft(data.profile.credits_remaining);
+            setPlanType(data.profile.plan_type);
+            setUserPlan({
+              planType: data.profile.plan_type,
+              creditsRemaining: data.profile.credits_remaining,
+              updatedAt: new Date().toISOString(),
+            });
+          } else {
+            const localPlan = getUserPlan();
+            setCreditsLeft(localPlan.creditsRemaining);
+            setPlanType(localPlan.planType);
+          }
+        }
+      )
+      .catch(() => {
+        if (!active) return;
+        const localPlan = getUserPlan();
+        setCreditsLeft(localPlan.creditsRemaining);
+        setPlanType(localPlan.planType);
+      });
 
     return () => {
+      active = false;
       stopSpeaking();
       mediaStreamRef.current?.getTracks().forEach((t) => t.stop());
     };
@@ -135,10 +168,7 @@ export default function ExamRoom({
   }, [transcript, isSending]);
 
   useEffect(() => {
-    if (!isRecording) {
-      setRecordingSeconds(0);
-      return;
-    }
+    if (!isRecording) return;
     const id = window.setInterval(() => {
       setRecordingSeconds((s) => s + 1);
     }, 1000);
@@ -177,20 +207,33 @@ export default function ExamRoom({
     [exam.panelists, exam.speechLocale, voiceEnabled]
   );
 
-  // Countdown timer
+  // Countdown timer + formal assessment auto-submit on expiry
   useEffect(() => {
     if (status !== 'running') return;
-    if (secondsLeft <= 0) return;
 
     const timer = window.setInterval(() => {
-      setSecondsLeft((prev) => Math.max(0, prev - 1));
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(timer);
+          if (isAssessmentMode) {
+            void finishAndGradeRef.current();
+          } else {
+            setMicError(
+              'Session timer reached 00:00 — click "Finish & Grade Exam" to get your rubric report.'
+            );
+          }
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [status, secondsLeft]);
+  }, [status, isAssessmentMode]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const inputEl = e.target;
+    const file = inputEl.files?.[0];
     if (!file) return;
 
     setIsUploading(true);
@@ -222,6 +265,7 @@ export default function ExamRoom({
     } catch {
       setUploadStatus('Upload failed. You can paste your text directly below.');
     } finally {
+      inputEl.value = '';
       setIsUploading(false);
     }
   };
@@ -362,6 +406,7 @@ export default function ExamRoom({
     if (isRecording && mediaRecorderRef.current) {
       mediaRecorderRef.current.stop();
       setIsRecording(false);
+      setRecordingSeconds(0);
       return;
     }
 
@@ -416,6 +461,7 @@ export default function ExamRoom({
       };
 
       mediaRecorderRef.current = recorder;
+      setRecordingSeconds(0);
       recorder.start(250);
       setIsRecording(true);
     } catch {
@@ -423,6 +469,7 @@ export default function ExamRoom({
         'Microphone permission was denied. Allow mic access in your browser bar or type below.'
       );
       setIsRecording(false);
+      setRecordingSeconds(0);
     }
   };
 
@@ -609,7 +656,12 @@ export default function ExamRoom({
     }
   };
 
+  useEffect(() => {
+    finishAndGradeRef.current = finishAndGrade;
+  });
+
   const currentPhase = exam.phases[phaseIndex] || exam.phases[0];
+  const displayedSeconds = status === 'ready' ? initialSeconds : secondsLeft;
 
   return (
     <div className="container sim-shell">
@@ -657,10 +709,10 @@ export default function ExamRoom({
             {voiceEnabled ? 'Voice On' : 'Muted'}
           </button>
           <div
-            className={`sim-timer ${status === 'running' && secondsLeft <= 30 ? 'urgent' : ''}`}
+            className={`sim-timer ${status === 'running' && displayedSeconds <= 30 ? 'urgent' : ''}`}
             id="sim-timer-display"
           >
-            {formatTimer(secondsLeft)}
+            {formatTimer(displayedSeconds)}
           </div>
         </div>
       </div>

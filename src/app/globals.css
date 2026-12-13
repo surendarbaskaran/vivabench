@@ -1103,6 +1103,15 @@ main {
   flex-wrap: wrap;
 }
 
+.mobile-menu-btn {
+  display: none;
+  padding: 8px 10px;
+}
+
+.mobile-nav-drawer {
+  display: none;
+}
+
 /* Responsive */
 @media (max-width: 960px) {
   .hero-grid,
@@ -1114,7 +1123,83 @@ main {
     grid-template-columns: 1fr;
   }
 
-  .nav-links {
+  .nav-links,
+  .nav-desktop-only {
     display: none;
+  }
+
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .mobile-nav-drawer {
+    display: block;
+    border-top: 1px solid var(--border);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-md);
+  }
+
+  .mobile-nav-inner {
+    padding-top: 14px;
+    padding-bottom: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .mobile-nav-link {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--text-primary);
+  }
+
+  .mobile-nav-link:hover {
+    background: var(--bg-subtle);
+  }
+
+  .mobile-nav-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 8px 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding: 0 16px;
+  }
+
+  .hero-section {
+    padding: 40px 0 36px;
+  }
+
+  .section {
+    padding: 44px 0;
+  }
+
+  .sim-input-row {
+    flex-wrap: wrap;
+  }
+
+  .sim-input-row > #sim-mic-toggle-btn {
+    width: 100%;
+  }
+
+  .sim-input-row > .sim-textarea {
+    min-width: calc(100% - 92px);
+  }
+
+  .turn-item {
+    max-width: 94%;
+  }
+
+  .report-header {
+    padding: 20px;
+  }
+
+  .modal-card {
+    padding: 20px;
   }
 }

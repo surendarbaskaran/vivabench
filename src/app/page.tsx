@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Check, FileUp, Mic, ShieldCheck, Sparkles } from 'lucide-react';
+import { FileUp, Mic, ShieldCheck } from 'lucide-react';
 import { getAllExams } from '@/lib/exams';
 import ExamCatalog from '@/components/ExamCatalog';
 import PricingSection from '@/components/PricingSection';

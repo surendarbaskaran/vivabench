@@ -9,6 +9,15 @@ import {
   isSupabaseBrowserConfigured,
 } from '@/lib/supabase/client';
 
+function getSafeNextPath(): string {
+  if (typeof window === 'undefined') return '/dashboard';
+  const rawNext = new URLSearchParams(window.location.search).get('next');
+  if (rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//')) {
+    return rawNext;
+  }
+  return '/dashboard';
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
@@ -33,6 +42,7 @@ export default function LoginPage() {
       return;
     }
 
+    const nextPath = getSafeNextPath();
     setLoading(true);
     try {
       if (authMode === 'signup') {
@@ -40,7 +50,9 @@ export default function LoginPage() {
           email: email.trim(),
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+              nextPath
+            )}`,
           },
         });
         if (signUpErr) {
@@ -58,7 +70,7 @@ export default function LoginPage() {
         if (signInErr) {
           setError(signInErr.message);
         } else {
-          router.push('/dashboard');
+          router.push(nextPath);
           router.refresh();
         }
       }
@@ -79,12 +91,15 @@ export default function LoginPage() {
       setError('Supabase is not configured yet.');
       return;
     }
+    const nextPath = getSafeNextPath();
     setLoading(true);
     try {
       const { error: otpErr } = await supabase.auth.signInWithOtp({
         email: email.trim(),
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+            nextPath
+          )}`,
         },
       });
       if (otpErr) setError(otpErr.message);

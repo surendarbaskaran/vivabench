@@ -24,14 +24,12 @@ export default function DashboardPage() {
   const [storageMode, setStorageMode] = useState<'supabase' | 'local'>('local');
 
   useEffect(() => {
-    // Load instant local fallback first
-    setAttempts(getSavedAttempts());
-    setPlan(getUserPlan());
-
-    // Upgrade to live Supabase Postgres data if user is signed in
+    let active = true;
+    // Upgrade to live Supabase Postgres data if user is signed in, otherwise fall back to localStorage
     void fetch('/api/user/me')
       .then((res) => (res.ok ? (res.json() as Promise<MeApiResponse>) : null))
       .then((data) => {
+        if (!active) return;
         if (data?.authenticated && data.user) {
           setAuthEmail(data.user.email);
           setStorageMode('supabase');
@@ -43,11 +41,20 @@ export default function DashboardPage() {
               updatedAt: new Date().toISOString(),
             });
           }
+        } else {
+          setAttempts(getSavedAttempts());
+          setPlan(getUserPlan());
         }
       })
       .catch(() => {
-        // stay on localStorage fallback
+        if (!active) return;
+        setAttempts(getSavedAttempts());
+        setPlan(getUserPlan());
       });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const avgPercent =
@@ -215,7 +222,11 @@ export default function DashboardPage() {
                       {attempt.evaluation.overallScore}/{attempt.evaluation.maxScore}
                     </div>
                     <Link
-                      href={`/simulate/${attempt.examSlug}?mode=full`}
+                      href={
+                        attempt.examSlug.startsWith('custom-')
+                          ? `/assess/${attempt.examSlug.slice('custom-'.length)}`
+                          : `/simulate/${attempt.examSlug}?mode=full`
+                      }
                       className="btn btn-secondary btn-sm"
                     >
                       Retake

@@ -3,12 +3,15 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { Menu, X } from 'lucide-react';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [openOnPath, setOpenOnPath] = useState<string | null>(null);
+  const mobileOpen = openOnPath === pathname;
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
@@ -32,6 +35,7 @@ export default function Navbar() {
     if (!supabase) return;
     await supabase.auth.signOut();
     setUserEmail(null);
+    setOpenOnPath(null);
     router.refresh();
   };
 
@@ -79,13 +83,17 @@ export default function Navbar() {
         <div className="nav-actions">
           {userEmail ? (
             <>
-              <Link href="/dashboard" className="btn btn-ghost btn-sm" id="nav-dashboard-btn">
+              <Link
+                href="/dashboard"
+                className="btn btn-ghost btn-sm nav-desktop-only"
+                id="nav-dashboard-btn"
+              >
                 {userEmail.split('@')[0]}
               </Link>
               <button
                 type="button"
                 onClick={() => void handleSignOut()}
-                className="btn btn-secondary btn-sm"
+                className="btn btn-secondary btn-sm nav-desktop-only"
                 id="nav-signout-btn"
               >
                 Sign Out
@@ -93,7 +101,11 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <Link href="/login" className="btn btn-ghost btn-sm" id="nav-login-btn">
+              <Link
+                href="/login"
+                className="btn btn-ghost btn-sm nav-desktop-only"
+                id="nav-login-btn"
+              >
                 Sign In
               </Link>
               <Link
@@ -101,12 +113,90 @@ export default function Navbar() {
                 className="btn btn-primary btn-sm"
                 id="nav-free-demo-btn"
               >
-                Free 2-Min Mock
+                Free Mock
               </Link>
             </>
           )}
+
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm mobile-menu-btn"
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            onClick={() => setOpenOnPath((cur) => (cur === pathname ? null : pathname))}
+          >
+            {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
         </div>
       </div>
+
+      {mobileOpen && (
+        <div className="mobile-nav-drawer">
+          <div className="container mobile-nav-inner">
+            <Link
+              href="/#exams"
+              className="mobile-nav-link"
+              onClick={() => setOpenOnPath(null)}
+            >
+              Exam Tracks
+            </Link>
+            <Link
+              href="/studio"
+              className="mobile-nav-link"
+              onClick={() => setOpenOnPath(null)}
+            >
+              Persona Studio (1-to-N Builder)
+            </Link>
+            <Link
+              href="/evaluator"
+              className="mobile-nav-link"
+              onClick={() => setOpenOnPath(null)}
+            >
+              Evaluator &amp; Analytics
+            </Link>
+            <Link
+              href="/dashboard"
+              className="mobile-nav-link"
+              onClick={() => setOpenOnPath(null)}
+            >
+              Progress Dashboard
+            </Link>
+            <Link
+              href="/pricing"
+              className="mobile-nav-link"
+              onClick={() => setOpenOnPath(null)}
+            >
+              Pricing
+            </Link>
+
+            <div className="mobile-nav-divider" />
+
+            {userEmail ? (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                <span style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                  Signed in as <strong>{userEmail}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  className="btn btn-secondary btn-sm"
+                >
+                  Sign Out
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="btn btn-secondary"
+                style={{ width: '100%' }}
+                onClick={() => setOpenOnPath(null)}
+              >
+                Sign In / Create Free Account
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
     </header>
   );
 }

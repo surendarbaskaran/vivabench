@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Check,
@@ -142,6 +142,16 @@ export default function PersonaStudioPage() {
   const [createdSharePath, setCreatedSharePath] = useState<string | null>(null);
   const [savedToDb, setSavedToDb] = useState<boolean>(false);
   const [copied, setCopied] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    void fetch('/api/user/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { authenticated?: boolean } | null) =>
+        setIsAuthenticated(Boolean(d?.authenticated))
+      )
+      .catch(() => setIsAuthenticated(false));
+  }, []);
 
   const applyPreset = (preset: PanelPreset) => {
     setTitle(preset.title);
@@ -179,7 +189,8 @@ export default function PersonaStudioPage() {
   };
 
   const handleDocUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const inputEl = e.target;
+    const file = inputEl.files?.[0];
     if (!file) return;
 
     setIsUploading(true);
@@ -202,6 +213,7 @@ export default function PersonaStudioPage() {
     } catch {
       setUploadStatus('Upload failed. You can paste your brief directly below.');
     } finally {
+      inputEl.value = '';
       setIsUploading(false);
     }
   };
@@ -291,6 +303,33 @@ export default function PersonaStudioPage() {
           .
         </p>
       </div>
+
+      {panelMode === 'evaluation' && isAuthenticated === false && (
+        <div
+          className="card"
+          style={{
+            padding: '12px 16px',
+            marginBottom: 20,
+            background: 'var(--warn-soft)',
+            borderColor: '#f3d7a4',
+            color: 'var(--warn)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 12,
+            flexWrap: 'wrap',
+            fontSize: '0.86rem',
+          }}
+        >
+          <span>
+            <strong>Evaluator Tip:</strong> Sign in before creating an Evaluation Link so candidate
+            transcripts &amp; rubric scores automatically appear in your Evaluator Dashboard.
+          </span>
+          <Link href="/login?next=/studio" className="btn btn-secondary btn-sm">
+            Sign In
+          </Link>
+        </div>
+      )}
 
       {/* Quick Presets */}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 24 }}>

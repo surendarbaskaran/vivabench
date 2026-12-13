@@ -6,6 +6,7 @@ import {
 } from '@/lib/panels/converter';
 import { evaluateExamTranscript } from '@/lib/ai/gemini';
 import { TranscriptTurn } from '@/lib/exams/types';
+import { checkRateLimit } from '@/lib/security/guard';
 
 export const maxDuration = 60;
 
@@ -15,6 +16,9 @@ interface RouteContext {
 
 export async function POST(req: NextRequest, context: RouteContext) {
   try {
+    const rateErr = checkRateLimit(req, 'panel-submit', 15, 15 * 60 * 1000);
+    if (rateErr) return rateErr;
+
     const { id } = await context.params;
     const body = (await req.json()) as {
       candidateName?: string;
@@ -29,6 +33,13 @@ export async function POST(req: NextRequest, context: RouteContext) {
     if (!body.candidateName?.trim() || !body.candidateEmail?.trim()) {
       return NextResponse.json(
         { error: 'Candidate name and email are required.' },
+        { status: 400 }
+      );
+    }
+
+    if (!body.consentAccepted) {
+      return NextResponse.json(
+        { error: 'Candidate consent is required before submitting an oral evaluation.' },
         { status: 400 }
       );
     }

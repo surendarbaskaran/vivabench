@@ -146,46 +146,71 @@ function pickGeminiVoice(voiceHint?: string): string {
   }
 }
 
+let groqTermsBlockedUntil = 0;
+
+function sanitizeSpokenText(raw: string): string {
+  return raw
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^#+\s+/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 async function synthesizeWithGroq(
   apiKey: string,
   text: string,
   voiceHint?: string
 ): Promise<Buffer | null> {
-  const voice = pickGroqVoice(voiceHint);
-  const chunks = chunkTextForGroq(text);
-
-  const buffers = await Promise.all(
-    chunks.map(async (chunk) => {
-      const res = await fetch('https://api.groq.com/openai/v1/audio/speech', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: GROQ_TTS_MODEL,
-          voice,
-          input: chunk,
-          response_format: 'wav',
-        }),
-      });
-
-      if (!res.ok) {
-        const errText = await res.text();
-        console.error('Groq TTS API error:', res.status, errText.slice(0, 200));
-        return null;
-      }
-
-      const arr = await res.arrayBuffer();
-      return Buffer.from(new Uint8Array(arr));
-    })
-  );
-
-  if (buffers.some((b) => !b || b.length < 44)) {
+  if (Date.now() < groqTermsBlockedUntil) {
     return null;
   }
 
-  return stitchWavBuffers(buffers as Buffer[]);
+  const voice = pickGroqVoice(voiceHint);
+  const chunks = chunkTextForGroq(text);
+
+  try {
+    const buffers = await Promise.all(
+      chunks.map(async (chunk) => {
+        const res = await fetch('https://api.groq.com/openai/v1/audio/speech', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model: GROQ_TTS_MODEL,
+            voice,
+            input: chunk,
+            response_format: 'wav',
+          }),
+          signal: AbortSignal.timeout(15000),
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          if (errText.includes('model_terms_required')) {
+            groqTermsBlockedUntil = Date.now() + 10 * 60 * 1000;
+          }
+          console.error('Groq TTS API error:', res.status, errText.slice(0, 200));
+          return null;
+        }
+
+        const arr = await res.arrayBuffer();
+        return Buffer.from(new Uint8Array(arr));
+      })
+    );
+
+    if (buffers.some((b) => !b || b.length < 44)) {
+      return null;
+    }
+
+    return stitchWavBuffers(buffers as Buffer[]);
+  } catch (err) {
+    console.error('Groq TTS timeout/network error:', err);
+    return null;
+  }
 }
 
 async function synthesizeWithGemini(
@@ -198,61 +223,67 @@ async function synthesizeWithGemini(
     GEMINI_TTS_MODEL
   )}:generateContent`;
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': apiKey,
-    },
-    body: JSON.stringify({
-      contents: [
-        {
-          role: 'user',
-          parts: [
-            {
-              text: `Speak the following examiner dialogue naturally and clearly, without adding any extra words:\n\n${text}`,
-            },
-          ],
-        },
-      ],
-      generationConfig: {
-        temperature: 1.0,
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: {
-              voiceName,
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: `Speak the following examiner dialogue naturally and clearly, without adding any extra words:\n\n${text}`,
+              },
+            ],
+          },
+        ],
+        generationConfig: {
+          temperature: 1.0,
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: {
+                voiceName,
+              },
             },
           },
         },
-      },
-    }),
-  });
+      }),
+      signal: AbortSignal.timeout(18000),
+    });
 
-  if (!res.ok) {
-    const errText = await res.text();
-    console.error('Gemini TTS API error:', res.status, errText.slice(0, 200));
+    if (!res.ok) {
+      const errText = await res.text();
+      console.error('Gemini TTS API error:', res.status, errText.slice(0, 200));
+      return null;
+    }
+
+    const data = (await res.json()) as {
+      candidates?: Array<{
+        content?: {
+          parts?: Array<{
+            inlineData?: { mimeType?: string; data?: string };
+          }>;
+        };
+      }>;
+    };
+
+    const parts = data.candidates?.[0]?.content?.parts || [];
+    const audioPart = parts.find((p) => p.inlineData?.data);
+    const inline = audioPart?.inlineData;
+    if (!inline?.data) return null;
+
+    const rawBytes = Buffer.from(inline.data, 'base64');
+    const isAlreadyWav = inline.mimeType?.toLowerCase().includes('wav');
+    return isAlreadyWav ? rawBytes : pcm16ToWav(rawBytes, 24000, 1);
+  } catch (err) {
+    console.error('Gemini TTS timeout/network error:', err);
     return null;
   }
-
-  const data = (await res.json()) as {
-    candidates?: Array<{
-      content?: {
-        parts?: Array<{
-          inlineData?: { mimeType?: string; data?: string };
-        }>;
-      };
-    }>;
-  };
-
-  const parts = data.candidates?.[0]?.content?.parts || [];
-  const audioPart = parts.find((p) => p.inlineData?.data);
-  const inline = audioPart?.inlineData;
-  if (!inline?.data) return null;
-
-  const rawBytes = Buffer.from(inline.data, 'base64');
-  const isAlreadyWav = inline.mimeType?.toLowerCase().includes('wav');
-  return isAlreadyWav ? rawBytes : pcm16ToWav(rawBytes, 24000, 1);
 }
 
 export async function POST(req: NextRequest) {
@@ -266,7 +297,7 @@ export async function POST(req: NextRequest) {
       locale?: string;
     };
 
-    const text = body.text?.trim();
+    const text = sanitizeSpokenText(body.text || '');
     if (!text) {
       return NextResponse.json({ error: 'text is required' }, { status: 400 });
     }

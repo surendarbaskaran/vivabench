@@ -3,9 +3,13 @@ import {
   createAdminSupabaseClient,
   createServerSupabaseClient,
 } from '@/lib/supabase/server';
+import { checkRateLimit } from '@/lib/security/guard';
 
 export async function POST(req: NextRequest) {
   try {
+    const rateErr = checkRateLimit(req, 'analytics', 120, 15 * 60 * 1000);
+    if (rateErr) return rateErr;
+
     const body = (await req.json()) as {
       sessionId?: string;
       eventName?: string;

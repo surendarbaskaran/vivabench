@@ -38,7 +38,7 @@ async function callGeminiText(
     DEFAULT_MODEL
   )}:generateContent`;
 
-  const body: Record<string, unknown> = {
+  const payload = JSON.stringify({
     system_instruction: {
       parts: [{ text: systemInstruction }],
     },
@@ -50,49 +50,61 @@ async function callGeminiText(
     ],
     generationConfig: {
       temperature: jsonMode ? 0.2 : 0.65,
-      maxOutputTokens: 2048,
+      maxOutputTokens: 4096,
       thinkingConfig: { thinkingBudget: 0 },
       ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
     },
-  };
+  });
 
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify(body),
-    });
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: payload,
+      });
 
-    if (!res.ok) {
-      const errText = await res.text();
-      console.error('callGeminiText HTTP error:', res.status, errText.slice(0, 200));
+      if (!res.ok) {
+        const errText = await res.text();
+        console.error('callGeminiText HTTP error:', res.status, errText.slice(0, 200));
+        if (attempt === 0 && (res.status === 429 || res.status >= 500)) {
+          await new Promise((r) => setTimeout(r, 800));
+          continue;
+        }
+        return null;
+      }
+
+      const data = (await res.json()) as {
+        candidates?: Array<{
+          content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+        }>;
+      };
+
+      const parts = data.candidates?.[0]?.content?.parts || [];
+      const text = parts
+        .filter((p) => !p.thought && typeof p.text === 'string')
+        .map((p) => p.text || '')
+        .join('')
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```$/i, '')
+        .trim();
+
+      return text || null;
+    } catch (err) {
+      console.error('callGeminiText exception:', err);
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 700));
+        continue;
+      }
       return null;
     }
-
-    const data = (await res.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string; thought?: boolean }> };
-      }>;
-    };
-
-    const parts = data.candidates?.[0]?.content?.parts || [];
-    const text = parts
-      .filter((p) => !p.thought && typeof p.text === 'string')
-      .map((p) => p.text || '')
-      .join('')
-      .replace(/^```json\s*/i, '')
-      .replace(/^```\s*/i, '')
-      .replace(/```$/i, '')
-      .trim();
-
-    return text || null;
-  } catch (err) {
-    console.error('callGeminiText exception:', err);
-    return null;
   }
+
+  return null;
 }
 
 function selectActivePanelist(
@@ -117,7 +129,12 @@ export async function generateExaminerTurn(
 ): Promise<GeminiTurnOutput> {
   const { exam, scenario, phase, transcript, candidateMessage, documentContext } = input;
 
-  const candidateTurnsCount = transcript.filter((t) => t.role === 'candidate').length;
+  const rawCandidateCount = transcript.filter((t) => t.role === 'candidate').length;
+  const lastTurnIsCandidate =
+    transcript.length > 0 && transcript[transcript.length - 1].role === 'candidate';
+  const candidateTurnsCount = lastTurnIsCandidate
+    ? rawCandidateCount
+    : rawCandidateCount + 1;
   const activePanelist = selectActivePanelist(exam, candidateTurnsCount);
 
   const historyLines = transcript
@@ -584,6 +601,11 @@ ${formattedTranscript || '(No candidate responses recorded)'}`;
 
   const tpl = demoTemplates[exam.speechLocale] || demoTemplates['en-GB'];
 
+  const hasApiKey = Boolean(process.env.GEMINI_API_KEY);
+  const keyHint = hasApiKey
+    ? ''
+    : ' Add GEMINI_API_KEY in your environment for live Gemini transcript grading.';
+
   return {
     overallScore,
     maxScore: exam.maxTotalPoints,
@@ -592,8 +614,8 @@ ${formattedTranscript || '(No candidate responses recorded)'}`;
     officialBandLabel: verdict === 'Pass' ? tpl.bandPass : tpl.bandFail,
     summary:
       wordCount < 25
-        ? `You spoke ${wordCount} words across ${candidateTurns.length} turn(s). In ${exam.shortTitle}, panels expect sustained, structured spoken responses. Add GEMINI_API_KEY in .env.local for live Gemini transcript grading.`
-        : `You delivered ${wordCount} words across ${candidateTurns.length} turn(s), demonstrating clear structure for ${exam.shortTitle}. Connect GEMINI_API_KEY in .env.local for deep live Gemini evaluation.`,
+        ? `You spoke ${wordCount} words across ${candidateTurns.length} turn(s). In ${exam.shortTitle}, panels expect sustained, structured spoken responses.${keyHint}`
+        : `You delivered ${wordCount} words across ${candidateTurns.length} turn(s), demonstrating clear structure for ${exam.shortTitle}.${keyHint}`,
     criteriaScores,
     corrections: [
       {

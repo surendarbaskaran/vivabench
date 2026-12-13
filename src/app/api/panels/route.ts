@@ -5,6 +5,7 @@ import {
   createServerSupabaseClient,
 } from '@/lib/supabase/server';
 import { CustomPanelRecord } from '@/lib/panels/converter';
+import { checkRateLimit } from '@/lib/security/guard';
 
 export async function GET() {
   try {
@@ -87,6 +88,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const rateErr = checkRateLimit(req, 'panels-create', 20, 15 * 60 * 1000);
+    if (rateErr) return rateErr;
+
     const body = (await req.json()) as Partial<CustomPanelRecord>;
 
     if (!body.title?.trim() || !body.topicBrief?.trim()) {
