@@ -26,7 +26,7 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const viewport: Viewport = {
-  themeColor: '#0f4c3a',
+  themeColor: '#205961',
   width: 'device-width',
   initialScale: 1,
 };

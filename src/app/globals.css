@@ -1,35 +1,40 @@
 :root {
-  /* High-Contrast Warm Paper & Deep Ink Palette */
-  --bg-ground: #f7f6f2;
+  /* VocaBench Brand Palette — Warm Ivory, Deep Ink, Ocean Teal & Coral */
+  --bg-ground: #fbf6f0;
   --bg-surface: #ffffff;
-  --bg-subtle: #efede6;
-  --bg-ink: #111827;
+  --bg-subtle: #f3ebe1;
+  --bg-ink: #1d2c34;
 
-  --text-primary: #111827;
-  --text-secondary: #374151;
-  --text-muted: #5b6370;
+  --text-primary: #1d2c34;
+  --text-secondary: #3b4c54;
+  --text-muted: #617179;
   --text-inverse: #ffffff;
 
-  --accent: #14532d;
-  --accent-hover: #0f3f22;
-  --accent-soft: #e6f4ec;
-  --accent-border: #a7d4b9;
+  --accent: #205961;
+  --accent-hover: #174349;
+  --accent-soft: #e6f2f3;
+  --accent-border: #a6cfd4;
 
-  --warn: #92400e;
-  --warn-soft: #fef3c7;
+  --coral: #e76b57;
+  --coral-hover: #d25642;
+  --coral-soft: #fdeee9;
+  --coral-border: #f4bfb5;
 
-  --danger: #991b1b;
-  --danger-soft: #fef2f2;
+  --warn: #9a4b15;
+  --warn-soft: #fef3dc;
 
-  --border: #dfd9ce;
-  --border-strong: #c5bdb0;
+  --danger: #b42318;
+  --danger-soft: #fef3f2;
 
-  --radius-sm: 7px;
-  --radius-md: 11px;
+  --border: #e5d9cb;
+  --border-strong: #cfbfa9;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
   --radius-lg: 16px;
 
-  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05);
-  --shadow-md: 0 8px 24px rgba(17, 24, 39, 0.07), 0 1px 3px rgba(17, 24, 39, 0.04);
+  --shadow-sm: 0 1px 2px rgba(29, 44, 52, 0.05);
+  --shadow-md: 0 8px 24px rgba(29, 44, 52, 0.08), 0 1px 3px rgba(29, 44, 52, 0.04);
 
   --container-max: 1180px;
 }
@@ -98,7 +103,7 @@ main {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(247, 246, 242, 0.94);
+  background: rgba(251, 246, 240, 0.94);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
 }
@@ -187,12 +192,12 @@ main {
   width: 4px;
   height: 10px;
   border-radius: 99px;
-  background: #e26348;
+  background: var(--coral);
   animation: brand-wave 1.05s ease-in-out infinite;
 }
 
 .brand-loader-bars span:nth-child(2) {
-  background: #1b4d53;
+  background: var(--accent);
   animation-delay: 0.14s;
 }
 
@@ -201,7 +206,7 @@ main {
 }
 
 .brand-loader-bars span:nth-child(4) {
-  background: #1b4d53;
+  background: var(--accent);
   animation-delay: 0.42s;
 }
 
@@ -401,7 +406,7 @@ main {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.09em;
-  color: var(--accent);
+  color: var(--coral);
   margin-bottom: 12px;
 }
 
@@ -666,7 +671,7 @@ main {
   font-family: var(--font-mono), monospace;
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--coral);
   margin-bottom: 10px;
 }
 
@@ -699,7 +704,7 @@ main {
 }
 
 .pricing-card.featured {
-  border: 2px solid var(--accent);
+  border: 2px solid var(--coral);
   box-shadow: var(--shadow-md);
 }
 
@@ -821,11 +826,11 @@ main {
 }
 
 .avatar-portrait-wrap.is-speaking {
-  box-shadow: 0 0 0 5px rgba(20, 83, 45, 0.18);
+  box-shadow: 0 0 0 5px rgba(32, 89, 97, 0.22);
 }
 
 .avatar-portrait-wrap.is-listening {
-  box-shadow: 0 0 0 5px rgba(153, 27, 27, 0.16);
+  box-shadow: 0 0 0 5px rgba(231, 107, 87, 0.26);
 }
 
 .avatar-portrait-img {
@@ -857,14 +862,18 @@ main {
   gap: 3px;
   padding: 3px 6px;
   border-radius: 99px;
-  background: rgba(17, 24, 39, 0.72);
+  background: rgba(29, 44, 52, 0.8);
 }
 
 .cadence-bar {
   width: 3px;
   border-radius: 99px;
-  background: #4ade80;
+  background: var(--coral);
   transition: height 0.08s ease;
+}
+
+.cadence-bar:nth-child(even) {
+  background: #67c3cc;
 }
 
 .avatar-info {
