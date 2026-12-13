@@ -36,13 +36,13 @@ function avatarForVoiceStyle(style: CustomPanelPersonaInput['voiceStyle']): stri
 function toneForStrictness(strictness: CustomPanelPersonaInput['strictness']): string {
   switch (strictness) {
     case 'adversarial':
-      return '#7c2d12';
+      return '#d95844';
     case 'strict':
-      return '#1e3a5f';
+      return '#264653';
     case 'supportive':
-      return '#14532d';
+      return '#1f5860';
     default:
-      return '#334155';
+      return '#2b4552';
   }
 }
 
@@ -77,7 +77,7 @@ export function customPanelToExamPack(panel: CustomPanelRecord): ExamPack {
             focus: 'Depth, clarity, and structure',
             avatarUrl: '/avatars/examiner-chair.jpg',
             initials: 'LE',
-            toneColor: '#14532d',
+            toneColor: '#1f5860',
           },
         ];
 

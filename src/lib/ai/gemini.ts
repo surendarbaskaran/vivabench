@@ -118,7 +118,7 @@ function selectActivePanelist(
       role: 'Examiner',
       focus: 'Oral assessment',
       initials: 'EX',
-      toneColor: '#14532d',
+      toneColor: '#1f5860',
     };
   }
   return exam.panelists[candidateTurnCount % exam.panelists.length];

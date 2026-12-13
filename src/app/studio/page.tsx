@@ -118,7 +118,7 @@ const inputStyle: React.CSSProperties = {
   padding: '10px 12px',
   borderRadius: 'var(--radius-sm)',
   border: '1px solid var(--border-strong)',
-  background: '#fff',
+  background: 'var(--bg-surface)',
   fontSize: '0.92rem',
 };
 

@@ -13,7 +13,15 @@ export default function HomePage() {
       <section className="hero-section">
         <div className="container hero-grid">
           <div>
-            <p className="eyebrow">AI Oral Defense &amp; Examination Simulator</p>
+            <div className="hero-brand-pill">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/logo-mark.png"
+                alt=""
+                style={{ width: 22, height: 22, objectFit: 'contain' }}
+              />
+              <span>AI Oral Defense &amp; Examination Simulator</span>
+            </div>
             <h1 className="hero-title">
               Survive your viva, oral exam, or panel interview before test day.
             </h1>
@@ -38,13 +46,13 @@ export default function HomePage() {
 
             <div className="hero-meta-row">
               <div className="hero-meta-item">
-                <strong>Upload any PDF</strong> (Thesis, Paper, CV + JD)
+                <strong>Upload up to 20 MB</strong> (PDF, Word .docx, TXT)
               </div>
               <div className="hero-meta-item">
-                <strong>3-Examiner AI Panel</strong> + live voice avatar
+                <strong>1-to-5 AI Panelists</strong> + live voice avatar
               </div>
               <div className="hero-meta-item">
-                <strong>Official rubrics</strong> (Academic, Goethe, GMC, IHK)
+                <strong>4 Free Mocks</strong> on every new account
               </div>
             </div>
           </div>
@@ -58,11 +66,11 @@ export default function HomePage() {
                   src="/avatars/examiner-chair.jpg"
                   alt="Prof. Dr. Elena Vance"
                   style={{
-                    width: 44,
-                    height: 44,
+                    width: 46,
+                    height: 46,
                     borderRadius: '50%',
                     objectFit: 'cover',
-                    border: '2px solid var(--accent)',
+                    border: '2.5px solid var(--coral)',
                   }}
                 />
                 <div>
@@ -72,7 +80,18 @@ export default function HomePage() {
                   </div>
                 </div>
               </div>
-              <span className="font-mono tag tag-accent">04:12</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div className="hero-mini-wave" aria-hidden="true">
+                  <span className="is-coral" />
+                  <span className="is-coral" />
+                  <span className="is-teal" />
+                  <span className="is-coral" />
+                  <span className="is-coral" />
+                  <span className="is-coral" />
+                  <span className="is-teal" />
+                </div>
+                <span className="font-mono tag tag-accent">04:12</span>
+              </div>
             </div>
 
             <div className="specimen-dialogue">

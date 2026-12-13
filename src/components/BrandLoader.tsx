@@ -6,7 +6,7 @@ interface BrandLoaderProps {
 }
 
 export default function BrandLoader({
-  label = 'Loading VocaBench...',
+  label = 'Loading vocabench...',
   fullScreen = false,
 }: BrandLoaderProps) {
   return (
@@ -18,17 +18,10 @@ export default function BrandLoader({
       <div className="brand-loader-card">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/brand/loading-logo.png"
-          alt="VocaBench"
+          src="/brand/vocabench-loader.gif"
+          alt="vocabench animated voice waveform"
           className="brand-loader-img"
         />
-        <div className="brand-loader-bars" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
         <p className="brand-loader-label">{label}</p>
       </div>
     </div>

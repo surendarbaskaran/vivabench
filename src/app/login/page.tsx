@@ -120,14 +120,29 @@ export default function LoginPage() {
           <ArrowLeft size={15} /> Back to VocaBench
         </Link>
 
-        <div className="card-elevated" style={{ padding: 28 }}>
-          <p className="eyebrow" style={{ marginBottom: 6 }}>
-            VocaBench Account
-          </p>
-          <h1 className="font-display" style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: 8 }}>
+        <div className="card-elevated" style={{ padding: 30 }}>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/logo-lockup.png"
+              alt="vocabench"
+              style={{ height: 84, width: 'auto', objectFit: 'contain' }}
+            />
+          </div>
+          <h1
+            className="font-display"
+            style={{ fontSize: '1.65rem', fontWeight: 700, marginBottom: 8, textAlign: 'center' }}
+          >
             {authMode === 'signin' ? 'Sign in to sync your scores' : 'Create your free account'}
           </h1>
-          <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: 22 }}>
+          <p
+            style={{
+              fontSize: '0.9rem',
+              color: 'var(--text-secondary)',
+              marginBottom: 22,
+              textAlign: 'center',
+            }}
+          >
             Save mock transcripts, official rubric reports, and Exam Pass credits across devices.
           </p>
 

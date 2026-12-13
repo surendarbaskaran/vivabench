@@ -49,7 +49,7 @@ export default function Navbar() {
             alt="VocaBench logo"
             className="brand-logo-img"
           />
-          <span>VocaBench</span>
+          <span className="brand-wordmark">vocabench</span>
         </Link>
 
         <nav className="nav-links" aria-label="Main navigation">

@@ -6,6 +6,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import PageViewTracker from '@/components/PageViewTracker';
 import PwaRegister from '@/components/PwaRegister';
+import AppSplash from '@/components/AppSplash';
 
 const outfit = Outfit({
   subsets: ['latin'],
@@ -59,6 +60,7 @@ export default function RootLayout({
     >
       <body>
         <PwaRegister />
+        <AppSplash />
         <Suspense fallback={<header className="site-header" style={{ height: 68 }} />}>
           <Navbar />
           <PageViewTracker />

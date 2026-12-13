@@ -9,15 +9,15 @@ export default function Footer() {
       <div className="container">
         <div className="footer-inner" style={{ marginBottom: 24 }}>
           <div>
-            <Link href="/" className="brand-mark" style={{ fontSize: '1.2rem' }}>
+            <Link href="/" className="brand-mark" style={{ fontSize: '1.24rem' }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/brand/logo-mark.png"
                 alt="VocaBench logo"
                 className="brand-logo-img"
-                style={{ width: 28, height: 28 }}
+                style={{ width: 32, height: 32 }}
               />
-              <span>VocaBench</span>
+              <span className="brand-wordmark">vocabench</span>
             </Link>
             <p style={{ marginTop: 8, maxWidth: 420, fontSize: '0.84rem' }}>
               Independent AI voice simulator &amp; oral evaluation platform. Not affiliated with

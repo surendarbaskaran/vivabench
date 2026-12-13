@@ -28,6 +28,7 @@ import {
   unlockAudioPlayback,
 } from '@/lib/voice/tts';
 import ExaminerAvatar from '@/components/ExaminerAvatar';
+import BrandLoader from '@/components/BrandLoader';
 import { trackEvent } from '@/lib/analytics';
 
 interface ExamRoomProps {
@@ -757,7 +758,7 @@ export default function ExamRoom({
                     padding: '10px 12px',
                     borderRadius: 'var(--radius-sm)',
                     border: '1px solid var(--border-strong)',
-                    background: '#fff',
+                    background: 'var(--bg-surface)',
                     fontSize: '0.92rem',
                   }}
                 >
@@ -785,7 +786,7 @@ export default function ExamRoom({
                     padding: '10px 12px',
                     borderRadius: 'var(--radius-sm)',
                     border: '1px solid var(--border-strong)',
-                    background: '#fff',
+                    background: 'var(--bg-surface)',
                     fontSize: '0.92rem',
                   }}
                 >
@@ -978,54 +979,60 @@ export default function ExamRoom({
               activePanelistId={activePanelistId}
               isSpeaking={isSpeaking}
               isListening={isRecording}
-              isThinking={isSending}
+              isThinking={isSending || status === 'grading'}
               speakingLevel={speakingLevel}
             />
 
-            <div className="transcript-box">
-              {transcript.map((turn) => (
-                <div
-                  key={turn.id}
-                  className={`turn-item ${
-                    turn.role === 'examiner' ? 'turn-examiner' : 'turn-candidate'
-                  }`}
-                >
-                  <div className="turn-meta">
-                    <span>
-                      {turn.role === 'examiner'
-                        ? turn.speakerName || exam.examinerRole
-                        : 'You (Candidate)'}
-                    </span>
-                    {turn.role === 'examiner' && (
-                      <button
-                        type="button"
-                        onClick={() => speakTurn(turn.text, turn.panelistId)}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          cursor: 'pointer',
-                          color: 'inherit',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                        }}
-                        title="Replay examiner voice"
-                      >
-                        <Volume2 size={14} />
-                      </button>
-                    )}
+            {status === 'grading' ? (
+              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <BrandLoader label="Scoring your oral defense against the official rubric..." />
+              </div>
+            ) : (
+              <div className="transcript-box">
+                {transcript.map((turn) => (
+                  <div
+                    key={turn.id}
+                    className={`turn-item ${
+                      turn.role === 'examiner' ? 'turn-examiner' : 'turn-candidate'
+                    }`}
+                  >
+                    <div className="turn-meta">
+                      <span>
+                        {turn.role === 'examiner'
+                          ? turn.speakerName || exam.examinerRole
+                          : 'You (Candidate)'}
+                      </span>
+                      {turn.role === 'examiner' && (
+                        <button
+                          type="button"
+                          onClick={() => speakTurn(turn.text, turn.panelistId)}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            cursor: 'pointer',
+                            color: 'inherit',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                          }}
+                          title="Replay examiner voice"
+                        >
+                          <Volume2 size={14} />
+                        </button>
+                      )}
+                    </div>
+                    <div>{turn.text}</div>
                   </div>
-                  <div>{turn.text}</div>
-                </div>
-              ))}
+                ))}
 
-              {isSending && (
-                <div className="turn-item turn-examiner" style={{ opacity: 0.75 }}>
-                  <div className="turn-meta">Examination Panel</div>
-                  <div>Listening to your voice &amp; preparing follow-up...</div>
-                </div>
-              )}
-              <div ref={transcriptEndRef} />
-            </div>
+                {isSending && (
+                  <div className="turn-item turn-examiner" style={{ opacity: 0.75 }}>
+                    <div className="turn-meta">Examination Panel</div>
+                    <div>Listening to your voice &amp; preparing follow-up...</div>
+                  </div>
+                )}
+                <div ref={transcriptEndRef} />
+              </div>
+            )}
 
             <div className="sim-controls">
               {creditExhausted && (

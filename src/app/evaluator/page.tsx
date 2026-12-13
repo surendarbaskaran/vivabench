@@ -299,9 +299,9 @@ export default function EvaluatorDashboardPage() {
                   key={sub.id}
                   style={{
                     border: '1px solid var(--border)',
-                    borderRadius: 'var(--radius-sm)',
+                    borderRadius: 'var(--radius-md)',
                     padding: 18,
-                    background: '#fff',
+                    background: 'var(--bg-surface)',
                   }}
                 >
                   <div
@@ -404,7 +404,7 @@ export default function EvaluatorDashboardPage() {
                               padding: '10px 12px',
                               borderRadius: 'var(--radius-sm)',
                               background:
-                                t.role === 'candidate' ? 'var(--bg-subtle)' : '#f8fafc',
+                                t.role === 'candidate' ? 'var(--accent-soft)' : 'var(--bg-subtle)',
                               fontSize: '0.86rem',
                             }}
                           >

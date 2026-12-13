@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vocabench-shell-v3';
+const CACHE_NAME = 'vocabench-shell-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -11,7 +11,8 @@ self.addEventListener('install', (event) => {
           '/icons/icon-192.png',
           '/icons/icon-512.png',
           '/brand/logo-mark.png',
-          '/brand/loading-logo.png',
+          '/brand/logo-lockup.png',
+          '/brand/vocabench-loader.gif',
         ])
       )
   );
