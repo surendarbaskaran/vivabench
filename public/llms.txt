@@ -1,0 +1,38 @@
+# VocaBench
+
+> VocaBench is an independent AI Voice Simulator & Oral Evaluation Platform for PhD/Master's thesis defenses, high-stakes oral certification exams, custom 1-to-5 panel interviews, and B2B candidate oral assessments.
+
+Website: https://vocabench.vercel.app
+
+## Core Capabilities
+- **Multi-Examiner AI Voice Panels (1 to 5 Panelists):** Simulate realistic oral examinations where panelists rotate roles (e.g., Chair, Methodology Critic, External Reviewer, Hiring Manager, Clinical Patient) with live voice interaction and official-style timers.
+- **20 MB Document Grounding:** Upload PDFs (including scanned PDFs via OCR), Word (`.docx`), Markdown, plain text, or images up to 20 MB. Examiners read your thesis, research paper, or resume and ask targeted follow-up questions grounded in your exact work.
+- **Official-Rubric Grading & Model Answers:** Receive an instant pass/fail forecast, domain-by-domain scores, exact phrase upgrades, and an A+ model answer after every session.
+- **Custom Persona Studio & Shareable B2B Evaluation Links:** Build custom 1-to-N examiner personas in `/studio` and share private assessment links (`/assess/[id]`) with candidates so evaluators can review transcripts and rubric scores in `/evaluator`.
+- **Installable Cross-Platform PWA:** Works on desktop, Android, and iOS browsers and can be installed directly as a Progressive Web App.
+
+## Supported Oral Examination Tracks
+1. **PhD / Master's Thesis Viva** (`/exams/phd-thesis-viva`) — Defense of original contribution, methodology rigor, and limitations.
+2. **Research & Grant Viva** (`/exams/research-grant-viva`) — Peer-review and funding panel defense for researchers and fellows.
+3. **Custom Job & Technical Panel Interview** (`/exams/custom-job-interview`) — Resume & JD-grounded multi-interviewer hiring simulations.
+4. **Goethe-Zertifikat B1 Sprechen** (`/exams/goethe-b1-sprechen`) — German B1 oral examination with joint planning, presentation, and Q&A.
+5. **Goethe-Zertifikat B2 Sprechen** (`/exams/goethe-b2-sprechen`) — German B2 structured argument and discussion simulator.
+6. **PLAB 2 Clinical OSCE** (`/exams/plab-2-osce`) — UK medical licensing clinical communication and history-taking stations.
+7. **German Medical FSP (Fachsprachprüfung)** (`/exams/german-medical-fsp`) — Arzt-Patienten-Gespräch, documentation, and Arzt-Arzt-Gespräch.
+8. **IHK Fachgespräch & Spain Oposiciones** (`/exams/ihk-fachgespraech`, `/exams/spain-oposiciones-oral`) — Vocational and civil-service oral defense tracks.
+
+## Pricing (Regional IP-Aware)
+- **Free Starter Account:** 4 free mock sessions included on signup.
+- **India:** ₹500 one-time Exam Pass | ₹250/month Unlimited Subscription (Razorpay: UPI, Cards, Net Banking).
+- **Europe:** €28 one-time Exam Pass | €9/month Unlimited Subscription.
+- **Global (USD):** $30 one-time Exam Pass | $10/month Unlimited Subscription.
+
+## Public Links & Policies
+- Home: https://vocabench.vercel.app/
+- Custom Persona Studio: https://vocabench.vercel.app/studio
+- Pricing: https://vocabench.vercel.app/pricing
+- Terms and Conditions: https://vocabench.vercel.app/terms
+- Privacy Policy: https://vocabench.vercel.app/privacy
+- Refund and Cancellation Policy: https://vocabench.vercel.app/refund-policy
+- Voice & AI Consent Notice: https://vocabench.vercel.app/consent
+- Contact Us: https://vocabench.vercel.app/contact

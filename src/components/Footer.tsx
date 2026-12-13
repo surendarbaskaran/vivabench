@@ -14,7 +14,14 @@ export default function Footer() {
               <img
                 src="/brand/logo-mark.png"
                 alt="VocaBench logo"
-                className="brand-logo-img"
+                className="brand-logo-img brand-light-only"
+                style={{ width: 32, height: 32 }}
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/logo-mark-dark.png"
+                alt="VocaBench logo"
+                className="brand-logo-img brand-dark-only"
                 style={{ width: 32, height: 32 }}
               />
               <span className="brand-wordmark">vocabench</span>
@@ -49,12 +56,15 @@ export default function Footer() {
           }}
         >
           <span>© 2026 VocaBench. Built for oral exam mastery &amp; candidate evaluation.</span>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
             <Link href="/studio">Persona Studio</Link>
             <Link href="/evaluator">Evaluator Hub</Link>
             <Link href="/pricing">Pricing</Link>
-            <Link href="/privacy">Privacy Notice</Link>
+            <Link href="/terms">Terms &amp; Conditions</Link>
+            <Link href="/privacy">Privacy Policy</Link>
+            <Link href="/refund-policy">Refund &amp; Cancellation Policy</Link>
             <Link href="/consent">Voice &amp; AI Consent</Link>
+            <Link href="/contact">Contact Us</Link>
           </div>
         </div>
       </div>

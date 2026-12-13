@@ -126,6 +126,14 @@ export default function LoginPage() {
             <img
               src="/brand/logo-lockup.png"
               alt="vocabench"
+              className="brand-light-only"
+              style={{ height: 84, width: 'auto', objectFit: 'contain' }}
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/logo-lockup-dark.png"
+              alt="vocabench"
+              className="brand-dark-only"
               style={{ height: 84, width: 'auto', objectFit: 'contain' }}
             />
           </div>

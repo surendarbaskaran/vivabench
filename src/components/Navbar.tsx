@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import ThemeToggle from '@/components/ThemeToggle';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -47,7 +48,13 @@ export default function Navbar() {
           <img
             src="/brand/logo-mark.png"
             alt="VocaBench logo"
-            className="brand-logo-img"
+            className="brand-logo-img brand-light-only"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/logo-mark-dark.png"
+            alt="VocaBench logo"
+            className="brand-logo-img brand-dark-only"
           />
           <span className="brand-wordmark">vocabench</span>
         </Link>
@@ -86,6 +93,7 @@ export default function Navbar() {
         </nav>
 
         <div className="nav-actions">
+          <ThemeToggle />
           {userEmail ? (
             <>
               <Link

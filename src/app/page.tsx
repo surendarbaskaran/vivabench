@@ -18,6 +18,14 @@ export default function HomePage() {
               <img
                 src="/brand/logo-mark.png"
                 alt=""
+                className="brand-light-only"
+                style={{ width: 22, height: 22, objectFit: 'contain' }}
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/logo-mark-dark.png"
+                alt=""
+                className="brand-dark-only"
                 style={{ width: 22, height: 22, objectFit: 'contain' }}
               />
               <span>AI Oral Defense &amp; Examination Simulator</span>
@@ -186,6 +194,72 @@ export default function HomePage() {
           <PricingSection compact />
         </div>
       </section>
+
+      {/* Frequently Asked Questions (SEO + GEO Structured) */}
+      <section className="section section-alt" id="faq">
+        <div className="container">
+          <div className="section-header">
+            <div>
+              <p className="eyebrow">Frequently Asked Questions</p>
+              <h2 className="section-title">Everything you need to know before your first mock.</h2>
+            </div>
+          </div>
+
+          <div className="faq-grid">
+            {HOMEPAGE_FAQS.map((item) => (
+              <article key={item.q} className="card faq-card">
+                <h3 className="faq-question">{item.q}</h3>
+                <p className="faq-answer">{item.a}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'FAQPage',
+              mainEntity: HOMEPAGE_FAQS.map((item) => ({
+                '@type': 'Question',
+                name: item.q,
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: item.a,
+                },
+              })),
+            }),
+          }}
+        />
+      </section>
     </>
   );
 }
+
+const HOMEPAGE_FAQS = [
+  {
+    q: 'How does VocaBench simulate a real PhD viva or oral exam?',
+    a: 'You upload your thesis, research paper, or resume (up to 20 MB in PDF, Word .docx, or text format) or pick one of 8 official exam tracks. VocaBench spawns a 1-to-5 AI examiner panel that speaks aloud, rotates roles such as Chair and Methodology Critic, enforces strict timers, and grades your transcript against official-style rubrics.',
+  },
+  {
+    q: 'Can I test VocaBench for free before purchasing a plan?',
+    a: 'Yes. Every new VocaBench account includes 4 free mock sessions so you can test native voice transcription, document grounding, and rubric report cards before choosing a One-Time Exam Pass or Monthly Unlimited Subscription.',
+  },
+  {
+    q: 'Which international oral exams and languages are supported?',
+    a: 'VocaBench includes dedicated tracks for PhD & Master’s Thesis Vivas, Research & Grant Defenses, Custom Job Panel Interviews, Goethe-Zertifikat B1 & B2 Sprechen (German), PLAB 2 OSCE (UK Medical), German Medical FSP, IHK Fachgespräch, and Spain Oposiciones Oral—plus a Custom Persona Studio for any custom role or language.',
+  },
+  {
+    q: 'Are uploaded theses, resumes, and voice recordings kept private?',
+    a: 'Yes. Uploaded documents are parsed solely to ground your examination session and are not retained on disk after extraction. Raw audio clips are streamed securely over HTTPS for transcription and are never sold or shared with advertisers.',
+  },
+  {
+    q: 'Does VocaBench work on mobile phones and older laptops?',
+    a: 'Yes. VocaBench is an installable Progressive Web App (PWA) that runs directly in Chrome, Safari, and Edge on desktop, Android, and iOS—with lightweight server-side voice synthesis and instant browser fallback for older devices.',
+  },
+  {
+    q: 'Can universities or hiring teams use VocaBench to evaluate candidates?',
+    a: 'Yes. Using the Persona Studio, evaluators can configure a 1-to-5 examiner panel, generate a shareable assessment link, and review candidate transcripts, integrity telemetry, and structured rubric scores in the Evaluator Dashboard.',
+  },
+];
+

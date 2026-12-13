@@ -48,7 +48,13 @@ export default function AppSplash() {
         <img
           src="/brand/vocabench-loader.gif"
           alt="vocabench"
-          className="app-splash-gif"
+          className="app-splash-gif brand-light-only"
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/brand/vocabench-loader-dark.gif"
+          alt="vocabench"
+          className="app-splash-gif brand-dark-only"
         />
       </div>
     </div>

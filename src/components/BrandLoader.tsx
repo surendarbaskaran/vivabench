@@ -20,7 +20,13 @@ export default function BrandLoader({
         <img
           src="/brand/vocabench-loader.gif"
           alt="vocabench animated voice waveform"
-          className="brand-loader-img"
+          className="brand-loader-img brand-light-only"
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/brand/vocabench-loader-dark.gif"
+          alt="vocabench animated voice waveform"
+          className="brand-loader-img brand-dark-only"
         />
         <p className="brand-loader-label">{label}</p>
       </div>

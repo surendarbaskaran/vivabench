@@ -79,10 +79,13 @@ export default function PrivacyPage() {
               </h2>
               <p style={{ fontSize: '0.93rem', color: 'var(--text-secondary)' }}>
                 We rely on a minimal, vetted infrastructure stack: <strong>Vercel</strong> (global
-                web hosting), <strong>Supabase</strong> (authentication and Postgres database with
-                Row-Level Security), and <strong>Google Gemini API</strong> (AI examiner reasoning,
-                speech synthesis, and OCR). We never sell your personal data, transcripts, or
-                uploaded documents to data brokers or advertisers.
+                web hosting), <strong>Supabase</strong> (authentication, temporary encrypted
+                uploads, and Postgres database with Row-Level Security), <strong>Google Gemini API</strong>{' '}
+                and <strong>Groq</strong> (AI examiner reasoning, speech synthesis, and OCR), and{' '}
+                <strong>Razorpay</strong> (PCI-DSS compliant payment processing for India).
+                VocaBench never stores your raw credit/debit card numbers, CVV, or UPI PINs, and
+                never sells your personal data, transcripts, or uploaded documents to data brokers
+                or advertisers.
               </p>
             </section>
 
@@ -101,15 +104,26 @@ export default function PrivacyPage() {
 
             <section>
               <h2 className="font-display" style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: 8 }}>
-                4. Related Consent &amp; Contact
+                4. Related Policies &amp; Grievance Contact
               </h2>
               <p style={{ fontSize: '0.93rem', color: 'var(--text-secondary)' }}>
-                For details on microphone recording and AI evaluation disclosures, please review our{' '}
+                Please also review our{' '}
+                <Link href="/terms" style={{ color: 'var(--accent)', fontWeight: 700 }}>
+                  Terms and Conditions
+                </Link>
+                ,{' '}
+                <Link href="/refund-policy" style={{ color: 'var(--accent)', fontWeight: 700 }}>
+                  Refund and Cancellation Policy
+                </Link>
+                , and{' '}
                 <Link href="/consent" style={{ color: 'var(--accent)', fontWeight: 700 }}>
                   Voice &amp; AI Evaluation Consent Notice
                 </Link>
-                . For privacy or deletion requests, contact the VocaBench administrator at{' '}
-                <strong>privacy@vocabench.app</strong>.
+                . For privacy, deletion, or grievance requests, contact us via our{' '}
+                <Link href="/contact" style={{ color: 'var(--accent)', fontWeight: 700 }}>
+                  Contact Us
+                </Link>{' '}
+                page or email <strong>privacy@vocabench.com</strong>.
               </p>
             </section>
           </div>
