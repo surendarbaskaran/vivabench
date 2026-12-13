@@ -14,6 +14,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { TranscriptTurn } from '@/lib/exams/types';
+import BrandLoader from '@/components/BrandLoader';
 
 interface PanelRow {
   id: string;
@@ -122,11 +123,7 @@ export default function EvaluatorDashboardPage() {
   };
 
   if (loading) {
-    return (
-      <div className="container" style={{ padding: '72px 24px', textAlign: 'center' }}>
-        Loading Evaluator &amp; Behaviour Analytics Dashboard...
-      </div>
-    );
+    return <BrandLoader fullScreen label="Loading Evaluator & Analytics Dashboard..." />;
   }
 
   if (!authenticated) {

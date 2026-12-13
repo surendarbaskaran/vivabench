@@ -43,7 +43,12 @@ export default function Navbar() {
     <header className="site-header">
       <div className="container nav-inner">
         <Link href="/" className="brand-mark" id="nav-brand-home">
-          <span className="brand-crest">V</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/logo-mark.png"
+            alt="VocaBench logo"
+            className="brand-logo-img"
+          />
           <span>VocaBench</span>
         </Link>
 

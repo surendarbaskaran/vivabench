@@ -10,9 +10,13 @@ export default function Footer() {
         <div className="footer-inner" style={{ marginBottom: 24 }}>
           <div>
             <Link href="/" className="brand-mark" style={{ fontSize: '1.2rem' }}>
-              <span className="brand-crest" style={{ width: 24, height: 24, fontSize: '0.85rem' }}>
-                V
-              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/logo-mark.png"
+                alt="VocaBench logo"
+                className="brand-logo-img"
+                style={{ width: 28, height: 28 }}
+              />
               <span>VocaBench</span>
             </Link>
             <p style={{ marginTop: 8, maxWidth: 420, fontSize: '0.84rem' }}>

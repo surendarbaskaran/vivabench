@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getAllExams, getExamBySlug } from '@/lib/exams';
 import ExamRoom from '@/components/ExamRoom';
+import BrandLoader from '@/components/BrandLoader';
 
 interface SimulatePageProps {
   params: Promise<{ slug: string }>;
@@ -46,15 +47,7 @@ async function SimulatorLoader({ params, searchParams }: SimulatePageProps) {
 
 export default function SimulatePage(props: SimulatePageProps) {
   return (
-    <Suspense
-      fallback={
-        <div className="container sim-shell">
-          <div className="card" style={{ padding: 32 }}>
-            Loading examination room...
-          </div>
-        </div>
-      }
-    >
+    <Suspense fallback={<BrandLoader fullScreen label="Preparing examination room..." />}>
       <SimulatorLoader {...props} />
     </Suspense>
   );

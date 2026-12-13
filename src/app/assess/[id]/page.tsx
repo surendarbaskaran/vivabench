@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import AssessmentRunner from '@/components/AssessmentRunner';
+import BrandLoader from '@/components/BrandLoader';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -12,13 +13,7 @@ async function AssessmentLoader({ params }: PageProps) {
 
 export default function AssessPage(props: PageProps) {
   return (
-    <Suspense
-      fallback={
-        <div className="container" style={{ padding: '72px 24px', textAlign: 'center' }}>
-          Loading oral evaluation room...
-        </div>
-      }
-    >
+    <Suspense fallback={<BrandLoader fullScreen label="Loading oral evaluation room..." />}>
       <AssessmentLoader params={props.params} />
     </Suspense>
   );

@@ -6,6 +6,7 @@ import { ShieldCheck, Users } from 'lucide-react';
 import { CustomPanelRecord, customPanelToExamPack } from '@/lib/panels/converter';
 import { EvaluationResult, TranscriptTurn } from '@/lib/exams/types';
 import ExamRoom from '@/components/ExamRoom';
+import BrandLoader from '@/components/BrandLoader';
 import { trackEvent } from '@/lib/analytics';
 
 interface AssessmentRunnerProps {
@@ -68,11 +69,7 @@ export default function AssessmentRunner({ panelId }: AssessmentRunnerProps) {
   }, [enteredRoom, panel?.panelMode, panelId]);
 
   if (loading) {
-    return (
-      <div className="container" style={{ padding: '72px 24px', textAlign: 'center' }}>
-        <p style={{ color: 'var(--text-secondary)' }}>Loading oral examination panel...</p>
-      </div>
-    );
+    return <BrandLoader fullScreen label="Loading oral examination panel..." />;
   }
 
   if (error || !panel) {
