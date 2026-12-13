@@ -58,7 +58,7 @@ export async function GET() {
             id: user.id,
             email: user.email || '',
             plan_type: 'free',
-            credits_remaining: 2,
+            credits_remaining: 4,
           })
           .select('id, email, plan_type, credits_remaining, updated_at')
           .single();
@@ -86,7 +86,7 @@ export async function GET() {
         id: user.id,
         email: user.email || '',
         plan_type: 'free',
-        credits_remaining: 2,
+        credits_remaining: 4,
       },
       attempts: (attempts || []).map((row) => ({
         id: row.id,

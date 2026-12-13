@@ -227,7 +227,7 @@ export default function LoginPage() {
                 ? 'Please wait...'
                 : authMode === 'signin'
                 ? 'Sign In'
-                : 'Create Free Account (2 Free Mocks)'}
+                : 'Create Free Account (4 Free Mocks)'}
             </button>
 
             <button

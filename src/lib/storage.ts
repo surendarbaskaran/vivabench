@@ -14,7 +14,7 @@ export interface UserPlanState {
 
 const DEFAULT_PLAN: UserPlanState = {
   planType: 'free',
-  creditsRemaining: 2,
+  creditsRemaining: 4,
   updatedAt: new Date().toISOString(),
 };
 

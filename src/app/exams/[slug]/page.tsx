@@ -216,7 +216,7 @@ export default async function ExamDetailPage({ params }: ExamPageProps) {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <CheckCircle2 size={15} color="var(--accent)" /> Full Purchase from{' '}
-                <GeoOneTimePrice /> one-time (2 free mocks included)
+                <GeoOneTimePrice /> one-time (4 free mocks included)
               </div>
             </div>
           </aside>

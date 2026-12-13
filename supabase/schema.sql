@@ -8,7 +8,7 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   email text not null,
   plan_type text not null default 'free' check (plan_type in ('free', 'exam-pass', 'pro-monthly')),
-  credits_remaining integer not null default 2 check (credits_remaining >= 0),
+  credits_remaining integer not null default 4 check (credits_remaining >= 0),
   billing_customer_id text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -132,7 +132,7 @@ security definer set search_path = public
 as $$
 begin
   insert into public.profiles (id, email, plan_type, credits_remaining)
-  values (new.id, coalesce(new.email, ''), 'free', 2)
+  values (new.id, coalesce(new.email, ''), 'free', 4)
   on conflict (id) do nothing;
   return new;
 end;

@@ -129,7 +129,7 @@ export default function DashboardPage() {
                 ? 'Pro Unlimited'
                 : plan?.planType === 'exam-pass'
                 ? `Exam Pass (${plan.creditsRemaining} left)`
-                : `Free (${plan?.creditsRemaining ?? 2} demos left)`}
+                : `Free (${plan?.creditsRemaining ?? 4} mocks left)`}
             </div>
             <Link
               href="/pricing"

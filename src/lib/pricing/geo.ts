@@ -48,7 +48,7 @@ export const PRICING_BY_REGION: Record<PricingRegion, RegionalPricing> = {
     oneTimeFormatted: '₹500',
     monthlyAmount: 250,
     monthlyFormatted: '₹250',
-    freeMockCount: 2,
+    freeMockCount: 4,
     paymentMethodsNote: 'UPI, Razorpay, PhonePe & Cards (Payment gateway integration coming soon)',
   },
   EU: {
@@ -62,7 +62,7 @@ export const PRICING_BY_REGION: Record<PricingRegion, RegionalPricing> = {
     oneTimeFormatted: '€28',
     monthlyAmount: 9,
     monthlyFormatted: '€9',
-    freeMockCount: 2,
+    freeMockCount: 4,
     paymentMethodsNote: 'Cards, SEPA & Apple Pay via Paddle / Dodo Payments (Coming soon)',
   },
   GLOBAL: {
@@ -75,7 +75,7 @@ export const PRICING_BY_REGION: Record<PricingRegion, RegionalPricing> = {
     oneTimeFormatted: '$30',
     monthlyAmount: 10,
     monthlyFormatted: '$10',
-    freeMockCount: 2,
+    freeMockCount: 4,
     paymentMethodsNote: 'Cards, Apple Pay & PayPal via Paddle / Dodo Payments (Coming soon)',
   },
 };

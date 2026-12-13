@@ -105,7 +105,7 @@ export default function ExamRoom({
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [aiMode, setAiMode] = useState<'gemini' | 'demo' | null>(null);
   const [evaluation, setEvaluation] = useState<EvaluationResult | null>(null);
-  const [creditsLeft, setCreditsLeft] = useState<number>(2);
+  const [creditsLeft, setCreditsLeft] = useState<number>(4);
   const [planType, setPlanType] = useState<'free' | 'exam-pass' | 'pro-monthly'>('free');
 
   const initialSeconds =

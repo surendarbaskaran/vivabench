@@ -13,7 +13,7 @@ export default function PricingPage() {
             Cheaper than a single tutoring hour—and ready at 2 AM.
           </h1>
           <p className="hero-lead" style={{ marginBottom: 0 }}>
-            Start with <strong>2 free mock exams</strong> on any free account. Upgrade to a
+            Start with <strong>4 free mock exams</strong> on any free account. Upgrade to a
             one-time Full Purchase for a fixed exam date, or Monthly Unlimited across all tracks.
           </p>
         </div>

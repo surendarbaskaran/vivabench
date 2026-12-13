@@ -132,13 +132,13 @@ export default function PricingSection({ compact = false }: PricingSectionProps)
               {pricing.freeFormatted} <span className="price-period">/ forever</span>
             </div>
             <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-              Every free account starts with <strong>2 full mock exams</strong> to test the voice
+              Every free account starts with <strong>4 full mock exams</strong> to test the voice
               panel and rubric report.
             </p>
           </div>
           <ul className="feature-list">
             <li>
-              <Check size={16} color="var(--accent)" /> <strong>2 free mock exams</strong> included
+              <Check size={16} color="var(--accent)" /> <strong>4 free mock exams</strong> included
               on signup
             </li>
             <li>
@@ -152,7 +152,7 @@ export default function PricingSection({ compact = false }: PricingSectionProps)
             href="/simulate/phd-thesis-viva?mode=diagnostic"
             className="btn btn-secondary"
           >
-            Start Free (2 Mocks)
+            Start Free (4 Mocks)
           </Link>
         </div>
 
@@ -298,7 +298,7 @@ export default function PricingSection({ compact = false }: PricingSectionProps)
 
             <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: 18, lineHeight: 1.55 }}>
               <strong>{pricing.paymentMethodsNote}.</strong> During our current open testing phase,
-              every free account automatically includes <strong>2 free mock exams</strong>—no card
+              every free account automatically includes <strong>4 free mock exams</strong>—no card
               required.
             </p>
 
@@ -309,7 +309,7 @@ export default function PricingSection({ compact = false }: PricingSectionProps)
                 style={{ flex: 1 }}
                 onClick={() => setSelectedPlan(null)}
               >
-                Sign In for 2 Free Mocks
+                Sign In for 4 Free Mocks
               </Link>
               <button
                 type="button"
