@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { ArrowLeft, CheckCircle2, Mic } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Voice & AI Evaluation Consent | VivaBench',
+  title: 'Voice & AI Evaluation Consent | VocaBench',
   description:
-    'Explicit consent disclosures for microphone voice recording, AI transcription, automated rubric scoring, and evaluator sharing on VivaBench.',
+    'Explicit consent disclosures for microphone voice recording, AI transcription, automated rubric scoring, and evaluator sharing on VocaBench.',
 };
 
 export default function ConsentPage() {
@@ -17,7 +17,7 @@ export default function ConsentPage() {
           className="nav-link"
           style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 20 }}
         >
-          <ArrowLeft size={15} /> Back to VivaBench
+          <ArrowLeft size={15} /> Back to VocaBench
         </Link>
 
         <div className="card-elevated" style={{ padding: '32px 36px' }}>
@@ -33,7 +33,7 @@ export default function ConsentPage() {
           </h1>
           <p style={{ color: 'var(--text-secondary)', marginBottom: 26 }}>
             Before participating in an oral simulation or a recruiter/university evaluation on
-            VivaBench, please review what you are consenting to:
+            VocaBench, please review what you are consenting to:
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -65,7 +65,7 @@ export default function ConsentPage() {
                 <CheckCircle2 size={17} color="var(--accent)" /> 3. Automated AI Rubric Scoring
               </strong>
               <p style={{ fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
-                VivaBench uses automated AI models to estimate exam scores, highlight phrase
+                VocaBench uses automated AI models to estimate exam scores, highlight phrase
                 improvements, and summarize candidate performance. Scores are advisory benchmarks
                 and are not official certifications from Goethe-Institut, GMC, IHK, or any
                 university unless explicitly endorsed by your evaluator.
@@ -102,7 +102,7 @@ export default function ConsentPage() {
               Read full Privacy Notice →
             </Link>
             <Link href="/#exams" className="btn btn-primary btn-sm">
-              Continue to VivaBench
+              Continue to VocaBench
             </Link>
           </div>
         </div>

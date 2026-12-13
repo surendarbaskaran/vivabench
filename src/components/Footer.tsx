@@ -13,7 +13,7 @@ export default function Footer() {
               <span className="brand-crest" style={{ width: 24, height: 24, fontSize: '0.85rem' }}>
                 V
               </span>
-              <span>VivaBench</span>
+              <span>VocaBench</span>
             </Link>
             <p style={{ marginTop: 8, maxWidth: 420, fontSize: '0.84rem' }}>
               Independent AI voice simulator &amp; oral evaluation platform. Not affiliated with
@@ -44,7 +44,7 @@ export default function Footer() {
             color: 'var(--text-muted)',
           }}
         >
-          <span>© 2026 VivaBench. Built for oral exam mastery &amp; candidate evaluation.</span>
+          <span>© 2026 VocaBench. Built for oral exam mastery &amp; candidate evaluation.</span>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18 }}>
             <Link href="/studio">Persona Studio</Link>
             <Link href="/evaluator">Evaluator Hub</Link>

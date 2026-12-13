@@ -9,7 +9,7 @@ export const maxDuration = 60;
 const MAX_CHARS = 12000;
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB
 const INLINE_OCR_LIMIT_BYTES = 12 * 1024 * 1024; // Use Gemini Files API above 12 MB raw
-const TEMP_BUCKET = 'vivabench-temp-docs';
+const TEMP_BUCKET = 'vocabench-temp-docs';
 const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
 async function uploadToGeminiFilesApi(

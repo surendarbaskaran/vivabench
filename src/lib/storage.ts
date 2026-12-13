@@ -2,8 +2,8 @@
 
 import { SavedAttempt } from '@/lib/exams/types';
 
-const ATTEMPTS_KEY = 'vivabench_attempts_v1';
-const PLAN_KEY = 'vivabench_plan_v1';
+const ATTEMPTS_KEY = 'vocabench_attempts_v1';
+const PLAN_KEY = 'vocabench_plan_v1';
 
 export interface UserPlanState {
   planType: 'free' | 'exam-pass' | 'pro-monthly';

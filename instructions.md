@@ -1,6 +1,6 @@
-# VivaBench — Product Blueprint, Architecture & Engineering Instructions
+# VocaBench — Product Blueprint, Architecture & Engineering Instructions
 
-> **Single Source of Truth** for building, scaling, publishing, and marketing **VivaBench** — a modular, multi-language AI Voice & Scenario Simulator for high-stakes oral examinations.
+> **Single Source of Truth** for building, scaling, publishing, and marketing **VocaBench** — a modular, multi-language AI Voice & Scenario Simulator for high-stakes oral examinations.
 
 ---
 
@@ -13,7 +13,7 @@ Millions of candidates every year face **high-stakes oral, speaking, and scenari
 - **Saturated vs. Ignored Markets:** Hundreds of AI startups fight over generic English **IELTS** and generic job interviews (brutal ad costs), while **massive non-English, European, Asian, and clinical oral exams have zero to low AI competition**.
 
 ### The Strategy: "Build the Engine Once, Plug In Exams One by One"
-Instead of building a single-exam app, VivaBench is architected as a **Config-Driven Multi-Exam Engine**:
+Instead of building a single-exam app, VocaBench is architected as a **Config-Driven Multi-Exam Engine**:
 1. Build the core voice simulator, phase/timer state machine, Gemini AI examiner, official-rubric grading engine, progress dashboard, and dual-model checkout **once**.
 2. Launch with **low-competition, high-urgency exams** where customers are actively searching for mock tests right before their exam date.
 3. Market each exam track individually via **Programmatic SEO + high-intent Google/Meta ads + Free 2-Minute Diagnostic funnel**.
@@ -134,7 +134,7 @@ sequenceDiagram
 
 ### 3.3 Modular Exam Pack Data Model
 
-Every exam in VivaBench is a strongly typed `ExamPack` object (`src/lib/exams/types.ts`). Adding a new exam automatically powers its homepage card, SEO page, voice locale, timers, AI examiner persona, and rubric grader.
+Every exam in VocaBench is a strongly typed `ExamPack` object (`src/lib/exams/types.ts`). Adding a new exam automatically powers its homepage card, SEO page, voice locale, timers, AI examiner persona, and rubric grader.
 
 ```
 ExamPack
@@ -170,7 +170,7 @@ ExamPack
 ## 5. Codebase Structure
 
 ```text
-vivabench/
+vocabench/
 ├── instructions.md                    # This complete product & architecture blueprint
 ├── README.md                          # Quick-start developer overview
 ├── .env.example                       # Environment variable template
@@ -212,7 +212,7 @@ vivabench/
 3. **Immediate "Aha" Moment:** Candidate speaks 2–3 turns with a realistic examiner in their exam language and receives a real rubric score + 2 concrete phrase fixes.
 4. **High-Intent Upgrade:** Paywall offers two clean options:
    - **One-Time Exam Pass (€29–€49):** 15 full timed mocks, zero subscription anxiety—ideal for candidates with a fixed exam date next month.
-   - **VivaBench Pro Monthly (€19/mo):** Unlimited full mocks across all exam tracks—ideal for ongoing learners or multi-stage candidates (e.g., Goethe B1 → B2 → FSP).
+   - **VocaBench Pro Monthly (€19/mo):** Unlimited full mocks across all exam tracks—ideal for ongoing learners or multi-stage candidates (e.g., Goethe B1 → B2 → FSP).
 
 ### Recommended Payment Stack
 - **Merchant of Record (Recommended for Europe/Global):** **LemonSqueezy** or **Paddle** — automatically handles EU VAT, UK VAT, and global sales tax compliance.
@@ -260,8 +260,8 @@ Before spending ad budget, complete these production upgrades in order:
 
 ### Run Locally
 ```bash
-git clone https://github.com/surendarbaskaran/vivabench.git
-cd vivabench
+git clone https://github.com/surendarbaskaran/vocabench.git
+cd vocabench
 cp .env.example .env.local
 # Add GEMINI_API_KEY in .env.local (optional — Demo AI Mode works without it)
 npm install
@@ -275,6 +275,6 @@ npm run start
 ```
 
 ### Deploy Live on Vercel
-1. Import `surendarbaskaran/vivabench` at `https://vercel.com/new`.
+1. Import `surendarbaskaran/vocabench` at `https://vercel.com/new`.
 2. Add environment variable `GEMINI_API_KEY` (and optional `GEMINI_MODEL=gemini-2.5-flash`).
 3. Deploy — every push to `main` automatically deploys to production.

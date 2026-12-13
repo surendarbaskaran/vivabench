@@ -117,12 +117,12 @@ export default function LoginPage() {
           className="nav-link"
           style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 20 }}
         >
-          <ArrowLeft size={15} /> Back to VivaBench
+          <ArrowLeft size={15} /> Back to VocaBench
         </Link>
 
         <div className="card-elevated" style={{ padding: 28 }}>
           <p className="eyebrow" style={{ marginBottom: 6 }}>
-            VivaBench Account
+            VocaBench Account
           </p>
           <h1 className="font-display" style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: 8 }}>
             {authMode === 'signin' ? 'Sign in to sync your scores' : 'Create your free account'}
@@ -267,7 +267,7 @@ export default function LoginPage() {
           >
             {authMode === 'signin' ? (
               <>
-                New to VivaBench?{' '}
+                New to VocaBench?{' '}
                 <button
                   type="button"
                   onClick={() => {

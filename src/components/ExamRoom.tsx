@@ -1147,7 +1147,7 @@ export default function ExamRoom({
           </p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
             <Link href="/" className="btn btn-secondary">
-              Return to VivaBench Home
+              Return to VocaBench Home
             </Link>
             <Link href="/privacy" className="btn btn-ghost">
               Privacy Notice

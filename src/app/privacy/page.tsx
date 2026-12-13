@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Privacy Notice | VivaBench',
+  title: 'Privacy Notice | VocaBench',
   description:
-    'How VivaBench processes voice recordings, uploaded PDF/Word/Text documents, exam transcripts, and first-party analytics under GDPR and the India DPDP Act.',
+    'How VocaBench processes voice recordings, uploaded PDF/Word/Text documents, exam transcripts, and first-party analytics under GDPR and the India DPDP Act.',
 };
 
 export default function PrivacyPage() {
@@ -17,7 +17,7 @@ export default function PrivacyPage() {
           className="nav-link"
           style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 20 }}
         >
-          <ArrowLeft size={15} /> Back to VivaBench
+          <ArrowLeft size={15} /> Back to VocaBench
         </Link>
 
         <div className="card-elevated" style={{ padding: '32px 36px' }}>
@@ -32,7 +32,7 @@ export default function PrivacyPage() {
             Privacy Notice
           </h1>
           <p style={{ color: 'var(--text-secondary)', marginBottom: 28 }}>
-            VivaBench is built for high-stakes oral exam preparation and structured candidate
+            VocaBench is built for high-stakes oral exam preparation and structured candidate
             evaluations. This notice explains clearly what data we collect, how it is processed,
             and your rights to access or delete it.
           </p>
@@ -50,7 +50,7 @@ export default function PrivacyPage() {
                 <li>
                   <strong>Voice &amp; Audio Recordings:</strong> When you use Native Voice Mode,
                   short audio clips are transmitted over HTTPS to Google Gemini API solely to
-                  transcribe your spoken turn and generate an examiner response. VivaBench does{' '}
+                  transcribe your spoken turn and generate an examiner response. VocaBench does{' '}
                   <strong>not</strong> permanently store raw candidate audio files on disk.
                 </li>
                 <li>
@@ -108,8 +108,8 @@ export default function PrivacyPage() {
                 <Link href="/consent" style={{ color: 'var(--accent)', fontWeight: 700 }}>
                   Voice &amp; AI Evaluation Consent Notice
                 </Link>
-                . For privacy or deletion requests, contact the VivaBench administrator at{' '}
-                <strong>privacy@vivabench.app</strong>.
+                . For privacy or deletion requests, contact the VocaBench administrator at{' '}
+                <strong>privacy@vocabench.app</strong>.
               </p>
             </section>
           </div>

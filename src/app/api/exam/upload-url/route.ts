@@ -5,7 +5,7 @@ import { checkRateLimit } from '@/lib/security/guard';
 
 export const maxDuration = 30;
 
-const BUCKET = 'vivabench-temp-docs';
+const BUCKET = 'vocabench-temp-docs';
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB
 
 export async function POST(req: NextRequest) {

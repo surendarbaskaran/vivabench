@@ -1,4 +1,4 @@
--- VivaBench Production Schema for Supabase Postgres
+-- VocaBench Production Schema for Supabase Postgres
 -- Run this entire script in Supabase Dashboard -> SQL Editor -> New Query (safe to re-run!)
 
 create extension if not exists "pgcrypto";

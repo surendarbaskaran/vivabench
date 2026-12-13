@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vivabench-shell-v2';
+const CACHE_NAME = 'vocabench-shell-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -33,7 +33,7 @@ self.addEventListener('fetch', (event) => {
     fetch(request).catch(async () => {
       const cached = await caches.match(request);
       if (cached) return cached;
-      return new Response('VivaBench is offline. Please reconnect to continue your oral exam.', {
+      return new Response('VocaBench is offline. Please reconnect to continue your oral exam.', {
         status: 503,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       });

@@ -32,14 +32,14 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'VivaBench — AI Voice Simulator for PhD Vivas, Oral Exams & Interviews',
+  title: 'VocaBench — AI Voice Simulator for PhD Vivas, Oral Exams & Interviews',
   description:
     'Practice PhD/Master’s thesis defenses, research vivas, custom job interviews, Goethe B1/B2, PLAB 2 OSCE, German Medical FSP, IHK Fachgespräch, and Spain Oposiciones with an AI examiner panel and official rubric grading.',
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'VivaBench',
+    title: 'VocaBench',
   },
   icons: {
     icon: '/icons/icon-192.png',

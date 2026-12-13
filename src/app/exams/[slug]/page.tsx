@@ -16,7 +16,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: ExamPageProps): Promise<Metadata> {
   const { slug } = await params;
   const exam = getExamBySlug(slug);
-  if (!exam) return { title: 'Exam Not Found | VivaBench' };
+  if (!exam) return { title: 'Exam Not Found | VocaBench' };
 
   return {
     title: exam.seoTitle,

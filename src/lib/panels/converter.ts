@@ -153,7 +153,7 @@ ${panelDescription}
 Stay strictly in character as the active speaker, embody their configured strictness and behavior, and ask sharp, relevant follow-up questions.`,
     panelists: safePanelists,
     supportsDocumentUpload: true,
-    seoTitle: `${panel.title} | VivaBench`,
+    seoTitle: `${panel.title} | VocaBench`,
     seoDescription: panel.topicBrief,
     keywords: ['custom oral exam', 'AI panel interview'],
     phases: [

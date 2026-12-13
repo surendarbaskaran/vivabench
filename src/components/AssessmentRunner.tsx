@@ -105,7 +105,7 @@ export default function AssessmentRunner({ panelId }: AssessmentRunnerProps) {
       <div className="container" style={{ padding: '48px 24px 72px', maxWidth: 720 }}>
         <div className="card-elevated" style={{ padding: 34 }}>
           <p className="eyebrow">
-            {panel.organizationName || 'VivaBench Formal Oral Evaluation'}
+            {panel.organizationName || 'VocaBench Formal Oral Evaluation'}
           </p>
           <h1 className="section-title" style={{ fontSize: '1.8rem', marginBottom: 10 }}>
             {panel.title}

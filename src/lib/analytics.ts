@@ -1,7 +1,7 @@
 'use client';
 
-const SESSION_KEY = 'vivabench_sid_v1';
-const LOCAL_EVENTS_KEY = 'vivabench_events_v1';
+const SESSION_KEY = 'vocabench_sid_v1';
+const LOCAL_EVENTS_KEY = 'vocabench_events_v1';
 
 export type AnalyticsEventName =
   | 'page_view'

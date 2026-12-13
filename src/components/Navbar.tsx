@@ -44,7 +44,7 @@ export default function Navbar() {
       <div className="container nav-inner">
         <Link href="/" className="brand-mark" id="nav-brand-home">
           <span className="brand-crest">V</span>
-          <span>VivaBench</span>
+          <span>VocaBench</span>
         </Link>
 
         <nav className="nav-links" aria-label="Main navigation">

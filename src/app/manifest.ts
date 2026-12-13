@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'VivaBench — AI Oral Exam & Viva Simulator',
-    short_name: 'VivaBench',
+    name: 'VocaBench — AI Oral Exam & Viva Simulator',
+    short_name: 'VocaBench',
     description:
       'Practice PhD thesis defenses, custom interviews, Goethe B1/B2, PLAB 2 OSCE, German Medical FSP, IHK, and Oposiciones with AI voice examiners.',
     start_url: '/',

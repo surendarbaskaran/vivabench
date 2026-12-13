@@ -16,10 +16,10 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: SimulatePageProps): Promise<Metadata> {
   const { slug } = await params;
   const exam = getExamBySlug(slug);
-  if (!exam) return { title: 'Simulator | VivaBench' };
+  if (!exam) return { title: 'Simulator | VocaBench' };
 
   return {
-    title: `Live Simulator: ${exam.title} | VivaBench`,
+    title: `Live Simulator: ${exam.title} | VocaBench`,
     description: `Interactive voice examination room for ${exam.title}.`,
   };
 }

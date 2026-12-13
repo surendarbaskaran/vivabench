@@ -111,7 +111,7 @@ export default function HomePage() {
         <div className="container">
           <div className="section-header">
             <div>
-              <p className="eyebrow">How VivaBench Works</p>
+              <p className="eyebrow">How VocaBench Works</p>
               <h2 className="section-title">Three steps from exam anxiety to predictable passes.</h2>
             </div>
           </div>

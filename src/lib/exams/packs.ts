@@ -61,7 +61,7 @@ export const EXAM_PACKS: ExamPack[] = [
     documentPromptLabel: 'Upload Thesis / Dissertation PDF or Paste Abstract & Methodology',
     documentPromptPlaceholder:
       'Paste your thesis title, abstract, core research questions, methodology, and key results here — or upload your PDF above so the 3-professor panel grills you on your exact work...',
-    seoTitle: 'PhD & Master’s Thesis Viva Voce AI Simulator | VivaBench',
+    seoTitle: 'PhD & Master’s Thesis Viva Voce AI Simulator | VocaBench',
     seoDescription:
       'Upload your thesis PDF or abstract and practice your PhD or Master’s oral defense against a 3-professor AI committee. Instant academic rubric feedback.',
     keywords: [
@@ -231,7 +231,7 @@ export const EXAM_PACKS: ExamPack[] = [
     documentPromptLabel: 'Upload Paper / Grant PDF or Paste Abstract & Key Results',
     documentPromptPlaceholder:
       'Paste your paper abstract, key claims, tables/results, or grant aims here — or upload the PDF above...',
-    seoTitle: 'Research Paper & Grant Oral Defense AI Simulator | VivaBench',
+    seoTitle: 'Research Paper & Grant Oral Defense AI Simulator | VocaBench',
     seoDescription:
       'Rehearse conference Q&A, journal rebuttal, and grant funding interviews against a skeptical AI Reviewer #2 panel grounded in your own PDF.',
     keywords: [
@@ -358,7 +358,7 @@ export const EXAM_PACKS: ExamPack[] = [
     documentPromptLabel: 'Upload Resume / JD PDF or Paste Role & Background',
     documentPromptPlaceholder:
       'Paste the Job Description + your Resume or target role (e.g. Senior Backend Engineer, Product Manager, ICU Nurse, Investment Analyst) so the panel tailors every question...',
-    seoTitle: 'Custom AI Voice Job Interview Panel (Upload JD + Resume) | VivaBench',
+    seoTitle: 'Custom AI Voice Job Interview Panel (Upload JD + Resume) | VocaBench',
     seoDescription:
       'Paste any Job Description and Resume to practice a realistic voice interview with a Hiring Manager and Bar Raiser. Instant STAR & technical rubric scoring.',
     keywords: [
@@ -470,7 +470,7 @@ export const EXAM_PACKS: ExamPack[] = [
         voiceRate: 0.94,
       },
     ],
-    seoTitle: 'Goethe-Zertifikat B1 Sprechen AI Voice Mock Test | VivaBench',
+    seoTitle: 'Goethe-Zertifikat B1 Sprechen AI Voice Mock Test | VocaBench',
     seoDescription:
       'Practice the official 3-part Goethe B1 & telc German speaking exam with a real-time AI examiner. Instant 100-point rubric score, grammar fixes, and model answers.',
     keywords: [
@@ -631,7 +631,7 @@ export const EXAM_PACKS: ExamPack[] = [
         voiceRate: 0.96,
       },
     ],
-    seoTitle: 'PLAB 2 OSCE AI Patient Simulator & GMC Rubric Grader | VivaBench',
+    seoTitle: 'PLAB 2 OSCE AI Patient Simulator & GMC Rubric Grader | VocaBench',
     seoDescription:
       'Practice timed 8-minute PLAB 2 and UKMLA OSCE stations with realistic AI voice patients. Instant scoring on Data Gathering, Clinical Management, and Interpersonal Skills.',
     keywords: [
@@ -778,7 +778,7 @@ export const EXAM_PACKS: ExamPack[] = [
         voiceRate: 0.97,
       },
     ],
-    seoTitle: 'Fachsprachprüfung (FSP) Medizin AI Simulator | VivaBench',
+    seoTitle: 'Fachsprachprüfung (FSP) Medizin AI Simulator | VocaBench',
     seoDescription:
       'Train for the German Ärztekammer Fachsprachprüfung (FSP) with AI patients and Oberarzt handovers. Practice Anamnese, Aufklärung, and Arzt-Arzt-Gespräch.',
     keywords: [
@@ -914,7 +914,7 @@ export const EXAM_PACKS: ExamPack[] = [
     documentPromptLabel: 'Optional: Upload IHK Projektdokumentation (PDF) or Paste Summary',
     documentPromptPlaceholder:
       'Optional: Paste your IHK Abschlussprojekt summary (Ist-Zustand, Soll-Konzept, Tech-Stack, Kosten) so the committee grills you on your actual project...',
-    seoTitle: 'IHK Fachgespräch AI Simulator — Ausbildung Abschlussprüfung | VivaBench',
+    seoTitle: 'IHK Fachgespräch AI Simulator — Ausbildung Abschlussprüfung | VocaBench',
     seoDescription:
       'Practice your German IHK Fachgespräch oral defense with a realistic AI committee. Tailored for Fachinformatiker, Kaufleute, and technical Ausbildungsberufe.',
     keywords: [
@@ -1050,7 +1050,7 @@ export const EXAM_PACKS: ExamPack[] = [
     documentPromptLabel: 'Optional: Upload Programación Didáctica (PDF) or Paste Unit Outline',
     documentPromptPlaceholder:
       'Optional: Paste your Programación Didáctica or Situación de Aprendizaje summary so the tribunal questions your exact unit...',
-    seoTitle: 'Oposiciones Exposición Oral AI Simulator (LOMLOE) | VivaBench',
+    seoTitle: 'Oposiciones Exposición Oral AI Simulator (LOMLOE) | VocaBench',
     seoDescription:
       'Practice your Spanish Oposiciones oral defense (Programación y Unidad Didáctica) with an AI tribunal. Instant 0–10 rubric feedback and realistic debate questions.',
     keywords: [

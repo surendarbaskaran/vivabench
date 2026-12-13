@@ -1,6 +1,6 @@
-# VivaBench — Modular AI Voice Simulator for High-Stakes Oral Exams
+# VocaBench — Modular AI Voice Simulator for High-Stakes Oral Exams
 
-VivaBench is a multi-exam AI voice simulation platform built to launch fast in **low-competition, high-urgency oral exam niches** and scale by plugging in new Exam Packs.
+VocaBench is a multi-exam AI voice simulation platform built to launch fast in **low-competition, high-urgency oral exam niches** and scale by plugging in new Exam Packs.
 
 ## Launch Exam Packs Included
 1. **Goethe-Zertifikat B1 *Sprechen*** (`de-DE` · 100-pt official rubric · 3 phases)
