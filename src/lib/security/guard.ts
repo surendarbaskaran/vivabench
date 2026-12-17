@@ -9,8 +9,28 @@ interface RateBucket {
   resetAt: number;
 }
 
-// Per-instance sliding window rate limiter to protect Gemini API quota from bots/spam
+// Per-instance sliding window rate limiter with bounded memory pruning
 const ipBuckets = new Map<string, RateBucket>();
+const MAX_BUCKETS = 2000;
+
+function pruneExpiredBuckets(now: number) {
+  if (ipBuckets.size <= 500) return;
+  for (const [k, bucket] of ipBuckets.entries()) {
+    if (now > bucket.resetAt) {
+      ipBuckets.delete(k);
+    }
+  }
+  // Safety cap if under heavy distributed flood
+  if (ipBuckets.size > MAX_BUCKETS) {
+    const excess = ipBuckets.size - MAX_BUCKETS;
+    let removed = 0;
+    for (const k of ipBuckets.keys()) {
+      ipBuckets.delete(k);
+      removed += 1;
+      if (removed >= excess) break;
+    }
+  }
+}
 
 function getClientIp(req: NextRequest): string {
   const fwd = req.headers.get('x-forwarded-for');
@@ -27,6 +47,8 @@ export function checkRateLimit(
   const ip = getClientIp(req);
   const key = `${keyPrefix}:${ip}`;
   const now = Date.now();
+  pruneExpiredBuckets(now);
+
   const existing = ipBuckets.get(key);
 
   if (!existing || now > existing.resetAt) {
@@ -36,13 +58,19 @@ export function checkRateLimit(
 
   existing.count += 1;
   if (existing.count > maxRequests) {
+    const retryAfterSeconds = Math.max(1, Math.ceil((existing.resetAt - now) / 1000));
     return NextResponse.json(
       {
         error:
           'Too many requests in a short window. Please wait a few minutes before continuing.',
         code: 'RATE_LIMITED',
       },
-      { status: 429 }
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(retryAfterSeconds),
+        },
+      }
     );
   }
   return null;

@@ -41,6 +41,17 @@ export async function POST(req: NextRequest) {
       userId = null;
     }
 
+    let safeMetadata: Record<string, unknown> = {};
+    if (body.metadata && typeof body.metadata === 'object' && !Array.isArray(body.metadata)) {
+      try {
+        if (JSON.stringify(body.metadata).length <= 2048) {
+          safeMetadata = body.metadata;
+        }
+      } catch {
+        safeMetadata = {};
+      }
+    }
+
     await admin.from('analytics_events').insert({
       session_id: String(body.sessionId || 'anon').slice(0, 80),
       user_id: userId,
@@ -48,7 +59,7 @@ export async function POST(req: NextRequest) {
       page_path: body.pagePath ? String(body.pagePath).slice(0, 200) : null,
       exam_slug: body.examSlug ? String(body.examSlug).slice(0, 80) : null,
       device_type: body.deviceType ? String(body.deviceType).slice(0, 20) : null,
-      metadata_json: body.metadata || {},
+      metadata_json: safeMetadata,
     });
 
     return NextResponse.json({ ok: true, persisted: true });

@@ -54,13 +54,26 @@ export async function GET() {
       submissions = subs || [];
     }
 
-    // Aggregate recent first-party analytics counts (last 7 days)
+    // Aggregate recent first-party analytics counts (last 7 days), scoped to the current user
+    // unless the user is an explicitly configured platform admin.
+    const adminEmails = (process.env.ADMIN_EMAILS || '')
+      .split(',')
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
+    const isAdmin = Boolean(
+      user.email && adminEmails.includes(user.email.toLowerCase())
+    );
+
     const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    const { data: events } = await admin
+    let eventsQuery = admin
       .from('analytics_events')
       .select('event_name, device_type, exam_slug')
       .gte('created_at', since)
       .limit(1000);
+    if (!isAdmin) {
+      eventsQuery = eventsQuery.eq('user_id', user.id);
+    }
+    const { data: events } = await eventsQuery;
 
     const counts: Record<string, number> = {};
     for (const ev of events || []) {

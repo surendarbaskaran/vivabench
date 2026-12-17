@@ -5,7 +5,7 @@ import {
   createAdminSupabaseClient,
   createServerSupabaseClient,
 } from '@/lib/supabase/server';
-import { checkRateLimit } from '@/lib/security/guard';
+import { checkRateLimit, checkServerCredits } from '@/lib/security/guard';
 import { resolveExamPack } from '@/lib/panels/resolve';
 
 export const maxDuration = 60;
@@ -37,18 +37,27 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Exam not found.' }, { status: 404 });
     }
 
+    const creditErr = await checkServerCredits(req, {
+      isAssessmentSession: resolved.isAssessmentSession,
+    });
+    if (creditErr) return creditErr;
+
     const { exam, panelDocumentContext } = resolved;
     const scenario =
       exam.scenarios.find((s) => s.id === body.scenarioId) || exam.scenarios[0];
 
-    const combinedDoc = [panelDocumentContext, body.documentContext]
+    const safeTranscript = Array.isArray(body.transcript) ? body.transcript.slice(0, 80) : [];
+    const safeDocContext =
+      typeof body.documentContext === 'string' ? body.documentContext.slice(0, 12000) : '';
+    const combinedDoc = [panelDocumentContext, safeDocContext]
       .filter(Boolean)
-      .join('\n\n');
+      .join('\n\n')
+      .slice(0, 16000);
 
     const evaluation = await evaluateExamTranscript(
       exam,
       scenario,
-      body.transcript || [],
+      safeTranscript,
       combinedDoc || undefined
     );
 
@@ -71,12 +80,12 @@ export async function POST(req: NextRequest) {
             exam_title: exam.title,
             scenario_title: scenario.title,
             mode: body.mode === 'full' ? 'full' : 'diagnostic',
-            duration_seconds: Math.max(0, Math.round(body.durationSeconds || 0)),
+            duration_seconds: Math.max(0, Math.min(7200, Math.round(body.durationSeconds || 0))),
             overall_score: evaluation.overallScore,
             max_score: evaluation.maxScore,
             percentage: evaluation.percentage,
             verdict: evaluation.verdict,
-            transcript_json: body.transcript || [],
+            transcript_json: safeTranscript,
             evaluation_json: evaluation,
           });
           persistedToDb = true;

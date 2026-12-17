@@ -30,9 +30,12 @@ export async function POST(req: NextRequest, context: RouteContext) {
       documentContext?: string;
     };
 
-    if (!body.candidateName?.trim() || !body.candidateEmail?.trim()) {
+    const candidateName = String(body.candidateName || '').trim().slice(0, 120);
+    const candidateEmail = String(body.candidateEmail || '').trim().slice(0, 180);
+
+    if (!candidateName || !candidateEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidateEmail)) {
       return NextResponse.json(
-        { error: 'Candidate name and email are required.' },
+        { error: 'Valid candidate name and email are required.' },
         { status: 400 }
       );
     }
@@ -83,14 +86,18 @@ export async function POST(req: NextRequest, context: RouteContext) {
 
     const examPack = customPanelToExamPack(panel);
     const scenario = examPack.scenarios[0];
-    const combinedDoc = [panel.documentContext, body.documentContext]
+    const safeTranscript = Array.isArray(body.transcript) ? body.transcript.slice(0, 80) : [];
+    const safeDocContext =
+      typeof body.documentContext === 'string' ? body.documentContext.slice(0, 12000) : '';
+    const combinedDoc = [panel.documentContext, safeDocContext]
       .filter(Boolean)
-      .join('\n\n');
+      .join('\n\n')
+      .slice(0, 16000);
 
     const evaluation = await evaluateExamTranscript(
       examPack,
       scenario,
-      body.transcript || [],
+      safeTranscript,
       combinedDoc || undefined
     );
 
@@ -98,18 +105,18 @@ export async function POST(req: NextRequest, context: RouteContext) {
       .from('assessment_submissions')
       .insert({
         panel_id: panel.id,
-        candidate_name: body.candidateName.trim(),
-        candidate_email: body.candidateEmail.trim(),
+        candidate_name: candidateName,
+        candidate_email: candidateEmail,
         consent_accepted: Boolean(body.consentAccepted),
-        duration_seconds: Math.max(0, Math.round(body.durationSeconds || 0)),
-        tab_switch_count: Math.max(0, Math.round(body.tabSwitchCount || 0)),
+        duration_seconds: Math.max(0, Math.min(7200, Math.round(body.durationSeconds || 0))),
+        tab_switch_count: Math.max(0, Math.min(1000, Math.round(body.tabSwitchCount || 0))),
         overall_score: evaluation.overallScore,
         max_score: evaluation.maxScore,
         percentage: evaluation.percentage,
         verdict: evaluation.verdict,
         decision: 'pending',
         executive_summary: evaluation.summary,
-        transcript_json: body.transcript || [],
+        transcript_json: safeTranscript,
         evaluation_json: evaluation,
       })
       .select('id')

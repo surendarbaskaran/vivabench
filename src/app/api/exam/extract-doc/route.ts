@@ -31,12 +31,13 @@ async function uploadToGeminiFilesApi(
 
   if (!res.ok) {
     const errText = await res.text();
-    return { error: `Gemini File upload failed (${res.status}). ${errText.slice(0, 140)}` };
+    console.error('Gemini File upload failed:', res.status, errText.slice(0, 240));
+    return { error: `Document OCR upload failed (${res.status}). Please retry.` };
   }
 
   const data = (await res.json()) as { file?: { uri?: string } };
   if (!data.file?.uri) {
-    return { error: 'Gemini File upload returned no URI.' };
+    return { error: 'Document OCR upload returned no reference.' };
   }
   return { fileUri: data.file.uri };
 }
@@ -51,7 +52,7 @@ async function extractWithGeminiOCR(
     return {
       text: null,
       error:
-        'This file appears to be scanned/image-based (no embedded text). Add GEMINI_API_KEY in Vercel Environment Variables to enable automatic Gemini OCR.',
+        'This file appears to be scanned/image-based (no embedded text). OCR service is currently unavailable.',
     };
   }
 
@@ -71,7 +72,7 @@ async function extractWithGeminiOCR(
     if (rawBuffer.length > INLINE_OCR_LIMIT_BYTES) {
       const uploaded = await uploadToGeminiFilesApi(apiKey, rawBuffer, mimeType, fileName);
       if (!uploaded.fileUri) {
-        return { text: null, error: uploaded.error || 'Gemini file upload failed.' };
+        return { text: null, error: uploaded.error || 'Document OCR upload failed.' };
       }
       mediaPart = {
         fileData: {
@@ -115,9 +116,10 @@ async function extractWithGeminiOCR(
 
     if (!res.ok) {
       const errBody = await res.text();
+      console.error('Gemini OCR failed:', res.status, errBody.slice(0, 240));
       return {
         text: null,
-        error: `Gemini OCR failed (${res.status}). ${errBody.slice(0, 180)}`,
+        error: `Document OCR failed (${res.status}). Please retry or upload a text-based PDF/Word file.`,
       };
     }
 
@@ -161,7 +163,11 @@ export async function POST(req: NextRequest) {
         fileType?: string;
       };
 
-      if (!body.storagePath || !body.storagePath.startsWith('tmp/')) {
+      if (
+        !body.storagePath ||
+        !/^tmp\/[a-zA-Z0-9._-]+$/.test(body.storagePath) ||
+        body.storagePath.includes('..')
+      ) {
         return NextResponse.json(
           { error: 'Invalid storagePath for large file extraction.' },
           { status: 400 }

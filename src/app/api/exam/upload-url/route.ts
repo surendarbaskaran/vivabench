@@ -21,6 +21,17 @@ export async function POST(req: NextRequest) {
 
     const fileName = String(body.fileName || 'document').trim();
     const fileSize = Number(body.fileSize || 0);
+    const allowedExtRe = /\.(pdf|docx|txt|md|png|jpg|jpeg|webp)$/i;
+
+    if (!allowedExtRe.test(fileName)) {
+      return NextResponse.json(
+        {
+          error:
+            'Unsupported file extension. Only .pdf, .docx, .txt, .md, .png, .jpg, and .webp files are allowed.',
+        },
+        { status: 400 }
+      );
+    }
 
     if (!fileSize || fileSize <= 0) {
       return NextResponse.json(

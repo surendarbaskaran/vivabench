@@ -4,6 +4,9 @@ import {
   createServerSupabaseClient,
 } from '@/lib/supabase/server';
 import { CustomPanelRecord } from '@/lib/panels/converter';
+import { checkRateLimit } from '@/lib/security/guard';
+
+const ALLOWED_DECISIONS = new Set(['pending', 'shortlisted', 'rejected']);
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -62,15 +65,18 @@ export async function GET(_req: NextRequest, context: RouteContext) {
 
 export async function PATCH(req: NextRequest, context: RouteContext) {
   try {
+    const rateErr = checkRateLimit(req, 'panel-decision', 40, 15 * 60 * 1000);
+    if (rateErr) return rateErr;
+
     const { id } = await context.params;
     const body = (await req.json()) as {
       submissionId?: string;
       decision?: 'pending' | 'shortlisted' | 'rejected';
     };
 
-    if (!body.submissionId || !body.decision) {
+    if (!body.submissionId || !body.decision || !ALLOWED_DECISIONS.has(body.decision)) {
       return NextResponse.json(
-        { error: 'submissionId and decision are required.' },
+        { error: 'Valid submissionId and decision (pending, shortlisted, or rejected) are required.' },
         { status: 400 }
       );
     }

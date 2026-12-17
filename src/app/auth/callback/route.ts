@@ -1,10 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 
+function getSafeRedirectPath(rawNext: string | null): string {
+  if (!rawNext) return '/dashboard';
+  const trimmed = rawNext.trim();
+  // Prevent protocol-relative (//evil.com) and backslash (/\evil.com) open redirects
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/\\')) {
+    return '/dashboard';
+  }
+  return trimmed;
+}
+
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  const next = searchParams.get('next') || '/dashboard';
+  const safeNext = getSafeRedirectPath(searchParams.get('next'));
 
   if (code) {
     const supabase = await createServerSupabaseClient();
@@ -13,6 +23,5 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const safeNext = next.startsWith('/') ? next : '/dashboard';
   return NextResponse.redirect(`${origin}${safeNext}`);
 }
